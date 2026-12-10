@@ -38,6 +38,9 @@ def load_bot_credentials():
             )
         key, value = line.split("=", 1)
         key, value = key.strip(), value.strip()
+        # Accept the canonical keys and the legacy keys used by older panels.
+        aliases = {"uid": "bot_uid", "password": "bot_password"}
+        key = aliases.get(key, key)
         if key in ("bot_uid", "bot_password"):
             values[key] = value
 
