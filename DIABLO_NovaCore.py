@@ -1320,19 +1320,21 @@ async def get_social_info_api(kind, username):
         )
     if not data.get("success"):
         return False, "YouTube channel not found"
-    # Show every field returned by the YouTube API, including the full description.
-    def format_yt_value(value):
-        if value is None:
-            return "N/A"
-        if isinstance(value, (dict, list)):
-            return json.dumps(value, ensure_ascii=False, indent=2)
-        return str(value)
-
+    # Send channel details first; send the full description separately after a short delay.
+    description = str(data.get("description") or "No description available")
     lines = ["[B][C][FF0000]▶ YOUTUBE CHANNEL INFO"]
     for field, value in data.items():
+        if field == "description":
+            continue
         label = field.replace("_", " ").title()
-        lines.append(f"[B][C][FFFFFF]{label}: {format_yt_value(value)}")
-    return True, "\\n".join(lines)
+        if value is None:
+            value_text = "N/A"
+        elif isinstance(value, (dict, list)):
+            value_text = str(value)
+        else:
+            value_text = str(value)
+        lines.append(f"[B][C][FFFFFF]{label}: {value_text}")
+    return True, "\\n".join(lines), description
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -2580,8 +2582,16 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         try:
                             if command == "yt":
                                 await safe_send_message(XX, f"[B][C][00D1FF]⏳ Fetching YouTube info for {parts[1].strip()}...", uid, chat_id, key, iv)
-                            ok, result_text = await get_social_info_api(command, parts[1].strip())
-                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                            result = await get_social_info_api(command, parts[1].strip())
+                            if command == "yt" and len(result) == 3:
+                                ok, result_text, description = result
+                                await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                                if ok:
+                                    await asyncio.sleep(1.5)
+                                    await safe_send_message(XX, f"[B][C][FFD700]📝 CHANNEL DESCRIPTION\\n[B][C][FFFFFF]{description}", uid, chat_id, key, iv)
+                            else:
+                                ok, result_text = result
+                                await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
                         except Exception as api_error:
                             await safe_send_message(XX, f"[B][C][FF0000]{command.upper()} API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
 
