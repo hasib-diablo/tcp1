@@ -1164,11 +1164,10 @@ async def get_player_info(player_id):
 
 
 def format_player_info(data):
-    """Format every available API field into short, plain-text chat messages."""
+    """Show useful player details while hiding noisy API/debug metadata."""
     if not isinstance(data, dict):
         return ["[b][c][FF0000]No valid player data was returned."]
 
-    # Support APIs that wrap the actual profile in one or more data/result objects.
     while isinstance(data, dict):
         nested = data.get("data")
         if isinstance(nested, dict):
@@ -1186,6 +1185,15 @@ def format_player_info(data):
         "diamondCostRes": "DIAMOND INFO",
         "creditScoreInfo": "CREDIT INFO",
     }
+    # These are internal flags / build metadata, not useful player information.
+    ignored_fields = {
+        "releaseversion",
+        "showbrrank",
+        "showcsrank",
+        "socialhighlightswithbasicinfo",
+        "ismarkedstar",
+        "dev",
+    }
 
     def clean_label(value):
         text = str(value)
@@ -1199,27 +1207,29 @@ def format_player_info(data):
             value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
         return str(value)
 
+    def is_ignored(label):
+        return str(label).lower().replace("_", "").replace(" ", "") in ignored_fields
+
+    def make_rows(section_data):
+        if isinstance(section_data, dict):
+            return [(clean_label(k), clean_value(v)) for k, v in section_data.items()
+                    if not is_ignored(k)]
+        if isinstance(section_data, list):
+            return [(f"Item {i + 1}", clean_value(v)) for i, v in enumerate(section_data)]
+        return [("Value", clean_value(section_data))]
+
     messages = []
     known_keys = set(section_names)
-
-    # Known sections first, followed by any additional fields supplied by the API.
     ordered_sections = [(key, data.get(key)) for key in section_names if key in data]
     ordered_sections.extend((key, value) for key, value in data.items() if key not in known_keys)
 
     for key, section_data in ordered_sections:
         title = section_names.get(key, clean_label(key).upper())
-        if isinstance(section_data, dict):
-            rows = [(clean_label(k), clean_value(v)) for k, v in section_data.items()]
-        elif isinstance(section_data, list):
-            rows = [(f"Item {i + 1}", clean_value(v)) for i, v in enumerate(section_data)]
-        else:
-            rows = [("Value", clean_value(section_data))]
-
-        rows = [(label, value) for label, value in rows if value is not None]
+        rows = [(label, value) for label, value in make_rows(section_data)
+                if value is not None and not is_ignored(label)]
         if not rows:
             continue
 
-        # Keep each outgoing chat message compact; split long sections into small batches.
         for offset in range(0, len(rows), 5):
             chunk = rows[offset:offset + 5]
             heading = title if offset == 0 else f"{title} (CONTINUED)"
@@ -1227,7 +1237,7 @@ def format_player_info(data):
             lines.extend(f"[b][c][FFFFFF]{label}: {value[:180]}" for label, value in chunk)
             messages.append("\n".join(lines))
 
-    return messages or ["[b][c][FF0000]No profile fields were available for this UID."]
+    return messages or ["[b][c][FF0000]No useful player information was available for this UID."]
 
 def format_check_result(data):
     try:
