@@ -1291,7 +1291,7 @@ async def get_joke_api(language="en"):
     if not setup or not punchline:
         return False, "The API did not return both the setup and punchline."
 
-    return True, f"[B][C][FFFFFF]JOKE\\n\\nSetup: {setup}\\nPunchline: {punchline}"
+    return True, f"[B][C][FFFFFF]JOKE\n\nSetup: {setup}\nPunchline: {punchline}"
 
 
 async def get_math_result_api(expression):
