@@ -1142,75 +1142,70 @@ async def get_player_info(player_id):
 
 
 def format_player_info(data):
-    """Create separate, readable chat messages for each API section."""
+    """Format every available API field into short, plain-text chat messages."""
     if not isinstance(data, dict):
-        return ["[b][c][FF0000]❌ Valid data was not returned by the API।"]
+        return ["[b][c][FF0000]No valid player data was returned."]
 
-    basic = data.get("basicInfo") or {}
-    profile = data.get("profileInfo") or {}
-    clan = data.get("clanBasicInfo") or {}
-    captain = data.get("captainBasicInfo") or {}
-    pet = data.get("petInfo") or {}
-    social = data.get("socialInfo") or {}
-    diamond = data.get("diamondCostRes") or {}
-    credit = data.get("creditScoreInfo") or {}
+    # Support APIs that wrap the actual profile in one or more data/result objects.
+    while isinstance(data, dict):
+        nested = data.get("data")
+        if isinstance(nested, dict):
+            data = nested
+            continue
+        break
 
-    def val(obj, key, default="N/A"):
-        value = obj.get(key, default) if isinstance(obj, dict) else default
+    section_names = {
+        "basicInfo": "BASIC INFO",
+        "profileInfo": "PROFILE INFO",
+        "clanBasicInfo": "CLAN INFO",
+        "captainBasicInfo": "CAPTAIN INFO",
+        "petInfo": "PET INFO",
+        "socialInfo": "SOCIAL INFO",
+        "diamondCostRes": "DIAMOND INFO",
+        "creditScoreInfo": "CREDIT INFO",
+    }
+
+    def clean_label(value):
+        text = str(value)
+        text = __import__("re").sub(r"([a-z0-9])([A-Z])", r"\\1 \\2", text)
+        return text.replace("_", " ").strip().title()
+
+    def clean_value(value):
         if value is None or value == "":
-            return default
+            return None
         if isinstance(value, (dict, list)):
-            value = json.dumps(value, ensure_ascii=False)
-        return str(value)[:220]
+            value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        return str(value)
 
-    def section(title, rows):
-        body = [f"[b][c]{get_random_color()} {title}"]
-        body.extend(f"[b][c][FFFFFF]{label}: {value}" for label, value in rows)
-        return "\n".join(body)
+    messages = []
+    known_keys = set(section_names)
 
-    messages = [
-        section("🎮 BASIC INFO", [
-            ("Name", val(basic, "nickname")), ("UID", val(basic, "accountId")),
-            ("Region", val(basic, "region")), ("Level", val(basic, "level")),
-            ("EXP", val(basic, "exp")), ("Likes", val(basic, "liked")),
-            ("BR Rank", val(basic, "rank")), ("BR Rank Points", val(basic, "rankingPoints")),
-            ("CS Rank", val(basic, "csRank")), ("CS Rank Points", val(basic, "csRankingPoints")),
-            ("Max Rank", val(basic, "maxRank")), ("Created", val(basic, "createAt")),
-            ("Last Login", val(basic, "lastLoginAt")), ("Title", val(basic, "title")),
-        ]),
-        section("👕 PROFILE INFO", [
-            ("Avatar ID", val(profile, "avatarId")), ("Clothes", val(profile, "clothes")),
-            ("Equipped Skills", val(profile, "equipedSkills")),
-            ("Primary Weapon", val(profile, "pvePrimaryWeapon")),
-            ("Marked Star", val(profile, "isMarkedStar")),
-        ]),
-        section("🏰 CLAN INFO", [
-            ("Clan Name", val(clan, "clanName")), ("Clan ID", val(clan, "clanId")),
-            ("Captain UID", val(clan, "captainId")), ("Clan Level", val(clan, "clanLevel")),
-            ("Members", val(clan, "memberNum")), ("Capacity", val(clan, "capacity")),
-        ]),
-        section("👑 CAPTAIN INFO", [
-            ("Name", val(captain, "nickname")), ("UID", val(captain, "accountId")),
-            ("Region", val(captain, "region")), ("Level", val(captain, "level")),
-            ("Likes", val(captain, "liked")), ("BR Rank", val(captain, "rank")),
-            ("BR Points", val(captain, "rankingPoints")), ("CS Rank", val(captain, "csRank")),
-        ]),
-        section("🐾 PET INFO", [
-            ("Pet ID", val(pet, "id")), ("Pet Name", val(pet, "name")),
-            ("Level", val(pet, "level")), ("EXP", val(pet, "exp")),
-            ("Skin ID", val(pet, "skinId")),
-        ]),
-        section("💬 SOCIAL INFO", [
-            ("Signature", val(social, "signature")), ("Language", val(social, "language")),
-            ("Social Style", val(social, "socialStyle")),
-        ]),
-        section("💎 DIAMOND & CREDIT INFO", [
-            ("Diamond Cost", val(diamond, "diamondCost")),
-            ("Credit Score", val(credit, "creditScore")),
-        ]),
-    ]
-    return messages
+    # Known sections first, followed by any additional fields supplied by the API.
+    ordered_sections = [(key, data.get(key)) for key in section_names if key in data]
+    ordered_sections.extend((key, value) for key, value in data.items() if key not in known_keys)
 
+    for key, section_data in ordered_sections:
+        title = section_names.get(key, clean_label(key).upper())
+        if isinstance(section_data, dict):
+            rows = [(clean_label(k), clean_value(v)) for k, v in section_data.items()]
+        elif isinstance(section_data, list):
+            rows = [(f"Item {i + 1}", clean_value(v)) for i, v in enumerate(section_data)]
+        else:
+            rows = [("Value", clean_value(section_data))]
+
+        rows = [(label, value) for label, value in rows if value is not None]
+        if not rows:
+            continue
+
+        # Keep each outgoing chat message compact; split long sections into small batches.
+        for offset in range(0, len(rows), 5):
+            chunk = rows[offset:offset + 5]
+            heading = title if offset == 0 else f"{title} (CONTINUED)"
+            lines = [f"[b][c][FF0000]{heading}"]
+            lines.extend(f"[b][c][FFFFFF]{label}: {value[:180]}" for label, value in chunk)
+            messages.append("\\n".join(lines))
+
+    return messages or ["[b][c][FF0000]No profile fields were available for this UID."]
 
 def format_check_result(data):
     try:
@@ -2577,7 +2572,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/info '):
                     parts = inPuTMsG.strip().split()
                     if len(parts) >= 2 and parts[1].isdigit():
-                        await safe_send_message(XX, f"[B][C][FFFFFF]🔍 {parts[1]} profile is being fetched...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Fetching profile for {parts[1]}...", uid, chat_id, key, iv)
                         try:
                             ok, data = await get_player_info(parts[1])
                             if ok:
@@ -2587,7 +2582,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                     if P:
                                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                                     if index < len(info_messages) - 1:
-                                        await asyncio.sleep(2)
+                                        await asyncio.sleep(1.2)
                             else:
                                 await safe_send_message(XX, f"[B][C][FF0000]❌ {data}", uid, chat_id, key, iv)
                         except Exception as e:
