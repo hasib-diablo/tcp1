@@ -1320,14 +1320,19 @@ async def get_social_info_api(kind, username):
         )
     if not data.get("success"):
         return False, "YouTube channel not found"
-    return True, (
-        f"[B][C][FF0000]▶ YOUTUBE INFO\n"
-        f"[B][C][FFFFFF]Channel: {data.get('channel_name', 'Unknown')}\n"
-        f"[B][C][FFFFFF]Channel ID: {data.get('channel_id', 'Unknown')}\n"
-        f"[B][C][FFFFFF]Handle: @{username.lstrip('@')}\n"
-        f"[B][C][FFFFFF]Subscribers: {data.get('subscribers', 0)}\n"
-        f"[B][C][FFFFFF]Views: {data.get('total_views', 0)}"
-    )
+    # Show every field returned by the YouTube API, including the full description.
+    def format_yt_value(value):
+        if value is None:
+            return "N/A"
+        if isinstance(value, (dict, list)):
+            return json.dumps(value, ensure_ascii=False, indent=2)
+        return str(value)
+
+    lines = ["[B][C][FF0000]▶ YOUTUBE CHANNEL INFO"]
+    for field, value in data.items():
+        label = field.replace("_", " ").title()
+        lines.append(f"[B][C][FFFFFF]{label}: {format_yt_value(value)}")
+    return True, "\\n".join(lines)
 
 
 # ═══════════════════════════════════════════════════════════════
