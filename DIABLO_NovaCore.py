@@ -407,7 +407,7 @@ WELCOME_TEXT = (
     "\n\n"
     "[B][C][FFFFFF]👑 টেলিগ্রাম আইডি 👑"
     "\n\n"
-    "[B][C][00FF00]➤ @DIABLO"
+    "[B][C][00FF00]➤ @DIABLO_APIS"
     "\n\n"
     "[B][C][FFD700]✨ যোগাযোগ করুন ✨"
     "\n"
