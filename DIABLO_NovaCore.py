@@ -1251,6 +1251,26 @@ async def _diablo_api_json(url, params=None):
                 return False, "API returned invalid JSON"
 
 
+async def get_math_result_api(expression):
+    """Solve an expression using the DIABLO Math Solver API."""
+    ok, data = await _diablo_api_json(
+        "https://diablo-math-solver.vercel.app/api/solve",
+        {"expression": expression}
+    )
+    if not ok:
+        return False, f"[B][C][FF0000]Math API error: {data}"
+    if not isinstance(data, dict):
+        return False, "[B][C][FF0000]Math API returned invalid data."
+
+    result_text = (
+        f"[B][C][FFFFFF]expression: {data.get('expression', expression)}\\n"
+        f"result: {data.get('result', 'N/A')}\\n"
+        f"success: {str(data.get('success', False)).lower()}\\n"
+        f"cleaned: {data.get('cleaned', 'N/A')}"
+    )
+    return bool(data.get("success")), result_text
+
+
 async def get_guild_info_api(guild_id, guild_region="BD"):
     ok, data = await _diablo_api_json(
         "https://guild-info-danger.vercel.app/guild",
@@ -2748,21 +2768,18 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
-                elif inPuTMsG.strip().startswith('/mth'):
+                elif inPuTMsG.strip().startswith(('/mth', '/math')):
                     parts = inPuTMsG.strip().split(maxsplit=1)
-                    if len(parts) < 2:
-                        await safe_send_message(XX, f"[B][C][FFFFFF]Usage: /mth 2+2", uid, chat_id, key, iv)
+                    if len(parts) < 2 or not parts[1].strip():
+                        await safe_send_message(XX, "[B][C][FFFFFF]Usage: /math 7+7", uid, chat_id, key, iv)
                     else:
-                        expr = parts[1].strip().replace("×", "*").replace("÷", "/").replace("x", "*")
+                        expression = parts[1].strip()
+                        await safe_send_message(XX, "[B][C][00D1FF]Solving calculation...", uid, chat_id, key, iv)
                         try:
-                            import re as _re
-                            if not _re.match(r'^[\d\s\+\-\*\/\.\(\)\%]+$', expr): raise ValueError("Invalid")
-                            result = eval(expr)
-                            if isinstance(result, float) and result == int(result): result = int(result)
-                            P = await SEndMsG(XX, f"[B][C][FFFFFF]🧮 CALCULATOR\n\nExpression: {expr}\nResult: {result}", uid, chat_id, key, iv)
-                            await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                        except Exception:
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ Invalid expression", uid, chat_id, key, iv)
+                            math_ok, math_text = await get_math_result_api(expression)
+                            await safe_send_message(XX, math_text, uid, chat_id, key, iv)
+                        except Exception as math_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Math API error: {str(math_error)[:120]}", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith("/add ") and str(uid) == admin_uid:
                     parts = inPuTMsG.strip().split()
