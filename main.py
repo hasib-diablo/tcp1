@@ -90,7 +90,7 @@ async def MaiiiinE():
         return
 
     if not result:
-        log("ERROR", "লগইন Failed হয়েছে।")
+        log("ERROR", "Login failed।")
         await asyncio.sleep(10)
         return
 
@@ -277,7 +277,7 @@ async def StarTinG():
         attempt += 1
 
         try:
-            log("BOT", f"সেশন #{attempt} শুরু হচ্ছে")
+            log("BOT", f"Session #{attempt} শুরু হচ্ছে")
             await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
 
         except asyncio.TimeoutError:
