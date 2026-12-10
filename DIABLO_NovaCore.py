@@ -1285,9 +1285,9 @@ async def get_freefire_dare_api():
         return False, "The API response is missing dare, penalty, or difficulty."
 
     return True, (
-        f"[B][C][FFFFFF]FREE FIRE DARE\\n\\n"
+        f"[B][C][FFFFFF]FREE FIRE DARE\n\n"
         f"Dare: {dare}\\n"
-        f"Penalty: {penalty}\\n"
+        f"Penalty: {penalty}\n"
         f"Difficulty: {difficulty}"
     )
 
