@@ -2479,7 +2479,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         if name.lower() in blocked:
                             await safe_send_message(XX, f"[B][C][FF0000]⚠️ The bot owner cannot be targeted!", uid, chat_id, key, iv)
                             continue
-                        msgs = [f"[B][C][FF0000]{name} খানকির বাচ্চা! 🤬", f"[B][C][FF0000]{name} নোংরা নালার কীট! 🐛", f"[B][C][FF0000]{name} ভোসড়ির! 💢", f"[B][C][FF0000]{name} মাদারচোদ! 😡", f"[B][C][FF0000]{name} হারামী! 💀"]
+                        msgs = [f"[B][C][FF0000]{name} you jerk! 🤬", f"[B][C][FF0000]{name} you little troublemaker! 🐛", f"[B][C][FF0000]{name} you silly fool! 💢", f"[B][C][FF0000]{name} you clown! 😡", f"[B][C][FF0000]{name} you rascal! 💀"]
                         for m in msgs:
                             P = await SEndMsG(XX, m, uid, chat_id, key, iv)
                             await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
@@ -2490,7 +2490,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/rt '):
                     try:
                         name = inPuTMsG.strip()[4:].strip()
-                        msgs = [f"[B][C][FF0000]😆 {name} তো বট, বট! 🤖", f"[B][C][FF0000]🎮 {name} তো ট্রেনিং গ্রাউন্ডের পুতুল! 🗿", f"[B][C][FF0000]😂 {name} তো ফ্রি ফায়ারের সবচেয়ে বড় নুব! 🎯"]
+                        msgs = [f"[B][C][FF0000]😆 {name} is such a bot! 🤖", f"[B][C][FF0000]🎮 {name} is a training-ground dummy! 🗿", f"[B][C][FF0000]😂 {name} is Free Fire's biggest newbie! 🎯"]
                         for m in msgs:
                             P = await SEndMsG(XX, m, uid, chat_id, key, iv)
                             await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
@@ -2528,7 +2528,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         print(f"Sad error: {e}")
 
                 elif inPuTMsG.strip() == '/joke':
-                    jokes = ["Teacher: Why didn't you do your homework?\nStudent: Sir, the power went out.\nশিক্ষক: Why didn't you do it during the day?\nছাত্র: I feel sleepy during the day.\n🤣", "Wife: Honey, tell me something.\nHusband: Yes, go ahead.\nWife: Am I prettier, or is your mother?\nHusband: You are both beautiful.\n😂"]
+                    jokes = ["Teacher: Why didn't you do your homework?\nStudent: Sir, the power went out.\nTeacher: Why didn't you do it during the day?\nStudent: I feel sleepy during the day.\n🤣", "Wife: Honey, tell me something.\nHusband: Yes, go ahead.\nWife: Am I prettier, or is your mother?\nHusband: You are both beautiful.\n😂"]
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]😂 JOKES 😂\n\n{random.choice(jokes)}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
@@ -2546,7 +2546,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/quiz':
-                    q, a = random.choice([("Capital of Bangladesh?", "Dhaka"), ("How many meters are in 1 kilometer?", "১০০০")])
+                    q, a = random.choice([("Capital of Bangladesh?", "Dhaka"), ("How many meters are in 1 kilometer?", "1000")])
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🧠 QUIZ 🧠\n\n❓ {q}\n\n✅ Answer: {a}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
@@ -2924,7 +2924,7 @@ async def xSEndMsgsQ(Msg, id, K, V, region="BD"):
         5: 1756580149, 
         8: 904990072, 
         9: {
-            1: "[FFFFFF]DIABLO",  # আপনার bot name
+            1: "[FFFFFF]DIABLO",  # bot display name
             2: avatar, 
             3: 2,                 # ⭐ CRITICAL
             4: 329, 
@@ -2945,7 +2945,7 @@ async def xSEndMsgsQ(Msg, id, K, V, region="BD"):
         }, 
         10: "en", 
         13: {66: 66, 66: 66},
-        14: {                    # ⭐ CRITICAL - এই field টা যোগ করুন
+        14: {                    # critical protocol field
             11: {
                 1: 3,
                 2: 7,
