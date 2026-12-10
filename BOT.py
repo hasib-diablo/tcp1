@@ -23,6 +23,28 @@ from xHeaders import *
 
 # --- PATCH SECTION START ---
 
+def get_math_result(expression):
+    """Fetch a calculation result from the DIABLO Math API."""
+    try:
+        response = requests.get(
+            "https://diablo-math-solver.vercel.app/api/solve",
+            params={"expression": str(expression)},
+            timeout=15
+        )
+        response.raise_for_status()
+        data = response.json()
+        if not isinstance(data, dict):
+            return "success: false\\nerror: Invalid API response"
+        return (
+            f"expression: {data.get('expression', expression)}\\n"
+            f"result: {data.get('result', 'N/A')}\\n"
+            f"success: {str(data.get('success', False)).lower()}\\n"
+            f"cleaned: {data.get('cleaned', 'N/A')}"
+        )
+    except Exception as e:
+        return f"success: false\\nerror: Math API unavailable ({e})"
+
+
 def main():
     """
     Put your bot's main tasks here (such as creating the manager or starting the bot). 
@@ -8504,11 +8526,11 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
                                 error_msg = f"[B][C][FF0000]❌ ERROR! Usage: /math <question>\nExample: /math 2+3\n"
                                 await safe_send_message(response.Data.chat_type, error_msg, uid, chat_id, key, iv)
                             else:
-                                expression = parts[1]
+                                expression = " ".join(parts[1:])
                                 initial_message = f"[B][C]{get_random_color()}\nSolving Calculation...\n"
                                 await safe_send_message(response.Data.chat_type, initial_message, uid, chat_id, key, iv)
 
-                                math_result = get_math_result(expression)
+                                math_result = await asyncio.to_thread(get_math_result, expression)
 
                                 await safe_send_message(response.Data.chat_type, math_result, uid, chat_id, key, iv)
 
