@@ -403,13 +403,13 @@ WELCOME_TEXT = (
     "\n"
     "[B][C][FF00FF]━━━━━━━━━━━━━━━━━━━━━━"
     "\n\n"
-    "[B][C][00FFFF]✦ আমাদের টেলিগ্রাম আইডি ✦"
+    "[B][C][00FFFF]✦ OUR TELEGRAM ✦"
     "\n\n"
-    "[B][C][FFFFFF]👑 টেলিগ্রাম আইডি 👑"
+    "[B][C][FFFFFF]👑 TELEGRAM CONTACT 👑"
     "\n\n"
     "[B][C][00FF00]➤ @DIABLO_APIS"
     "\n\n"
-    "[B][C][FFD700]✨ যোগাযোগ করুন ✨"
+    "[B][C][FFD700]✨ CONTACT US ✨"
     "\n"
     "[B][C][FF00FF]━━━━━━━━━━━━━━━━━━━━━━"
     "\n"
@@ -1084,9 +1084,9 @@ async def send_friend_request(target_uid, token, region):
             "User-Agent": "Dalvik/2.1.0 (Linux; Android 9)"}
         async with aiohttp.ClientSession() as session:
             async with session.post(url, headers=headers, data=bytes.fromhex(ep), ssl=False) as r:
-                return (True, "✅ ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে") if r.status == 200 else (False, f"❌ স্টেটাস: {r.status}")
+                return (True, "✅ Friend request sent") if r.status == 200 else (False, f"❌ স্টেটাস: {r.status}")
     except Exception as e:
-        return False, f"❌ ত্রুটি: {str(e)}"
+        return False, f"❌ Error: {str(e)}"
 
 
 async def remove_friend(target_uid, token, region):
@@ -1104,9 +1104,9 @@ async def remove_friend(target_uid, token, region):
             'X-GA': "v1 1", 'ReleaseVersion': "OB55"}
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=eb, headers=headers, ssl=False) as r:
-                return (True, "✅ ফ্রেন্ড রিমুভ করা হয়েছে") if r.status == 200 else (False, f"❌ স্টেটাস: {r.status}")
+                return (True, "✅ Friend removed") if r.status == 200 else (False, f"❌ স্টেটাস: {r.status}")
     except Exception as e:
-        return False, f"❌ ত্রুটি: {str(e)}"
+        return False, f"❌ Error: {str(e)}"
 
 
 async def check_banned(player_id):
@@ -1119,9 +1119,9 @@ async def check_banned(player_id):
             async with session.get(url, headers=headers, ssl=False) as r:
                 if r.status == 200:
                     return True, await r.json()
-                return False, f"ব্যর্থ: {r.status}"
+                return False, f"Failed: {r.status}"
     except Exception as e:
-        return False, f"ত্রুটি: {str(e)}"
+        return False, f"Error: {str(e)}"
 
 
 async def get_player_info(player_id):
@@ -1136,15 +1136,15 @@ async def get_player_info(player_id):
                     if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
                         payload = payload["data"]
                     return True, payload
-                return False, f"API ব্যর্থ: HTTP {response.status}"
+                return False, f"API Failed: HTTP {response.status}"
     except Exception as e:
-        return False, f"API ত্রুটি: {str(e)[:120]}"
+        return False, f"API Error: {str(e)[:120]}"
 
 
 def format_player_info(data):
     """Create separate, readable chat messages for each API section."""
     if not isinstance(data, dict):
-        return ["[b][c][FF0000]❌ API থেকে সঠিক তথ্য পাওয়া যায়নি।"]
+        return ["[b][c][FF0000]❌ Valid data was not returned by the API।"]
 
     basic = data.get("basicInfo") or {}
     profile = data.get("profileInfo") or {}
@@ -1214,9 +1214,9 @@ def format_player_info(data):
 
 def format_check_result(data):
     try:
-        return f"[b][c]{get_random_color()} 🔍 ব্যান চেক\n[b][c][FFFFFF]ধরন: {data.get('ban_type', 'অজানা')}\n[b][c][FFFFFF]সময়কাল: {data.get('ban_duration', 'অজানা')}"
+        return f"[b][c]{get_random_color()} 🔍 ব্যান চেক\n[b][c][FFFFFF]Type: {data.get('ban_type', 'Unknown')}\n[b][c][FFFFFF]Duration: {data.get('ban_duration', 'Unknown')}"
     except Exception as e:
-        return f"[b][c]ত্রুটি: {str(e)}"
+        return f"[b][c]Error: {str(e)}"
 
 
 # ─────────────────────────────────────────────────────────────
@@ -1842,7 +1842,7 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
                         '1' in packet_json['5']['data'] and '8' in packet_json['5']['data']):
                         owner = packet_json['5']['data']['1']['data']
                         code = packet_json['5']['data']['8']['data']
-                        print(f"📩 স্কোয়াড ইনভাইট from {owner}")
+                        print(f"📩 Squad invite from {owner}")
                         join_pkt = await ᏚAMIAccepted(owner, code, key, iv, region)
                         if join_pkt and online_writer:
                             await SEndPacKeT(whisper_writer, online_writer, 'OnLine', join_pkt)
@@ -1887,7 +1887,7 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
                                 WELCOMED.pop(chat_code, None)
                                 LeAvE = await leave_channel_req(chat_code, 3, key, iv)
                                 await SEndPacKeT(whisper_writer, online_writer, 'ChaT', LeAvE)
-                                print("🚪 কিক হয়েছে! চ্যানেল ছেড়ে গেছে")
+                                print("🚪 Kicked! Left the channel")
                 except Exception:
                     pass
 
@@ -2001,7 +2001,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 
                                         # মালিকের জন্য আলাদা মেসেজ
                                         if str(sender_uid) == str(admin_uid):
-                                            reply_msg = f"[B][C][00FF00]স্বাগতম আমার মালিক {nickname} ভাই! [FFFF00]আপনার টাইটেলটি অসাধারণ। [00FFFF]আমি এটি এখনই কপি করে দিচ্ছি।"
+                                            reply_msg = f"[B][C][00FF00]Welcome, my owner {nickname} ভাই! [FFFF00]Your title looks amazing. [00FFFF]I am copying it now."
                                         else:
                                             reply_msg = f"[B][C][00FF00]এই {nickname} বোকাচো🖕দা টাইটেল দেখাশ কেন?[FFFF00]এসব কি আমাদের নাই নাকি? [00FFFF]টাইটেল তো আমাদের আইডির নিচে পড়ে থাকে !! [FFD700] এই দেখ lol... বোকা চন্দ্র !! ☆"
 
@@ -2022,7 +2022,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                             await whisper_writer.drain()
                                             print(f"✅ Title {title_id} copied from {sender_uid}")
 
-                                        # ইমোট পাঠানো
+                                        # Emote পাঠানো
                                         if NUMBER_EMOTES:
                                             random_key = random.choice(list(NUMBER_EMOTES.keys()))
                                             emote_id = NUMBER_EMOTES[random_key]
@@ -2119,34 +2119,34 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip() == "/admin":
                     msg = f"""[b][c]{get_random_color()} ═══ DIABLO BOT ═══
 
-[b][c][FFFFFF]🎯 উপলব্ধ বট:
+[b][c][FFFFFF]🎯 AVAILABLE BOTS:
 [b][c][FFFFFF]✅ Tomb Bots
 [b][c][FFFFFF]✅ Glory Bots
 [b][c][FFFFFF]✅ Friend Bots
 [b][c][FFFFFF]✅ Clan Bots
 [b][c][FFFFFF]✅ TCP Online Bots
 
-[b][c][FFFFFF]💎 ডেভেলপার: DIABLO
-[b][c][FFFFFF]✈️ টেলিগ্রাম: @DIABLO
-[b][c][FFFFFF]🔗 লিংক: https://t.me/pkstorebd_pro
+[b][c][FFFFFF]💎 DEVELOPER: DIABLO
+[b][c][FFFFFF]✈️ TELEGRAM: @DIABLO
+[b][c][FFFFFF]🔗 LINK: https://t.me/pkstorebd_pro
 
-[b][c]{get_random_color()} কেনার জন্য যোগাযোগ করুন!"""
+[b][c]{get_random_color()} কেনার জন্য CONTACT US!"""
                     P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/on':
                     if str(uid) != admin_uid:
-                        await safe_send_message(XX, f"[B][C][FF0000]❌ শুধু অ্যাডমিন /on ব্যবহার করতে পারে", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]❌ Only the admin can use /on", uid, chat_id, key, iv)
                     else:
                         bot_enabled = True
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ বট এখন চালু", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ Bot is now ON", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/off':
                     if str(uid) != admin_uid:
-                        await safe_send_message(XX, f"[B][C][FF0000]❌ শুধু অ্যাডমিন /off ব্যবহার করতে পারে", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]❌ Only the admin can use /off", uid, chat_id, key, iv)
                     else:
                         bot_enabled = False
-                        await safe_send_message(XX, f"[B][C][FF0000]⛔ বট এখন বন্ধ", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]⛔ Bot is now OFF", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/s1'): await handle_badge_command('s1', inPuTMsG, uid, chat_id, key, iv, region, XX)
                 elif inPuTMsG.strip().startswith('/s2'): await handle_badge_command('s2', inPuTMsG, uid, chat_id, key, iv, region, XX)
@@ -2159,13 +2159,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         code = inPuTMsG.split('/join ')[1].strip()
                         EM = await JoinSq_original(code, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'OnLine', EM)
-                        await safe_send_message(XX, f"[B][C]{get_random_color()}\n✅ স্কোয়াডে জয়েন হয়েছে: {code}", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C]{get_random_color()}\n✅ Joined squad: {code}", uid, chat_id, key, iv)
                     except Exception as e:
                         print(f"Join error: {e}")
 
                 elif inPuTMsG.startswith('/exit') or inPuTMsG.startswith('/leave'):
                     await SEndPacKeT(whisper_writer, online_writer, 'OnLine', await ExiT(uid, key, iv))
-                    await safe_send_message(XX, f"[B][C]{get_random_color()}\n✅ স্কোয়াড ছেড়ে দেওয়া হয়েছে", uid, chat_id, key, iv)
+                    await safe_send_message(XX, f"[B][C]{get_random_color()}\n✅ Left the squad", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/spm '):
                     parts = inPuTMsG.strip().split()
@@ -2175,9 +2175,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         spam_targets.add(tgt)
                         save_spam_targets()
                         spm_tasks[tgt] = asyncio.create_task(spm_loop(tgt, key, iv))
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ {tgt} এর জন্য স্প্যাম শুরু", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ {tgt} এর জন্য Task started", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /spm <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /spm <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/stp '):
                     parts = inPuTMsG.strip().split()
@@ -2187,9 +2187,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         if parts[1] in spam_targets:
                             spam_targets.remove(parts[1])
                             save_spam_targets()
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ স্প্যাম বন্ধ", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ Task stopped", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]❌ কোন সক্রিয় স্প্যাম নেই", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]❌ No active task", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/gh '):
                     parts = inPuTMsG.split(' ', 2)
@@ -2202,7 +2202,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             try:
                                 await asyncio.wait_for(pending_ghost_future, timeout=8.0)
                             except asyncio.TimeoutError:
-                                await safe_send_message(XX, f"[B][C][FF0000]❌ কোন সাড়া নেই", uid, chat_id, key, iv)
+                                await safe_send_message(XX, f"[B][C][FF0000]❌ No response", uid, chat_id, key, iv)
                                 pending_ghost_future = None
                                 continue
                             await SEndPacKeT(whisper_writer, online_writer, 'OnLine', await ExiT(None, key, iv))
@@ -2210,7 +2210,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             for _ in range(4):
                                 await SEndPacKeT(whisper_writer, online_writer, 'OnLine', await GhostPakcet(ghost_team_id, name, ghost_squad_code, key, iv))
                                 await asyncio.sleep(0.1)
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {name} হিসেবে ঘোস্ট জয়েন হয়েছে", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {name} হিসেবে Joined as ghost", uid, chat_id, key, iv)
                             pending_ghost_future = None
                         except Exception as e:
                             await safe_send_message(XX, f"[B][C][FF0000]❌ {e}", uid, chat_id, key, iv)
@@ -2219,7 +2219,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.startswith('/msg '):
                     parts = inPuTMsG.strip().split()
                     if len(parts) < 3:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /msg <text> <times>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /msg <text> <times>", uid, chat_id, key, iv)
                     else:
                         try:
                             times = int(parts[-1])
@@ -2230,20 +2230,20 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await asyncio.sleep(0.1)
                             msg_spam_running = True
                             msg_spam_task = asyncio.create_task(msg_spam_loop(message, times, chat_id, key, iv, region))
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {times}x পাঠানো হচ্ছে: {message}", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {times}x Sending: {message}", uid, chat_id, key, iv)
                         except ValueError:
-                            await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /msg <text> <times>", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]Usage: /msg <text> <times>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/stop msg':
                     if msg_spam_task and not msg_spam_task.done():
                         msg_spam_running = False
                         msg_spam_task.cancel()
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ মেসেজ স্প্যাম বন্ধ", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ মেসেজ Task stopped", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/mg '):
                     parts = inPuTMsG.strip().split()
                     if len(parts) < 2:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /mg <text> [repeats]", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /mg <text> [repeats]", uid, chat_id, key, iv)
                     else:
                         try:
                             message = parts[1]
@@ -2255,9 +2255,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await asyncio.sleep(0.1)
                             msg_spam_running = True
                             mg_spam_task = asyncio.create_task(send_wave_messages(message, repeats, chat_id, key, iv, region))
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ ওয়েভ শুরু: {message} x{repeats}", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ Wave started: {message} x{repeats}", uid, chat_id, key, iv)
                         except ValueError:
-                            await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /mg <text> [repeats]", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]Usage: /mg <text> [repeats]", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/ban '):
                     parts = inPuTMsG.strip().split()
@@ -2269,9 +2269,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             await asyncio.sleep(0.3)
                         ban_targets.add(parts[1])
                         ban_task = asyncio.create_task(ban_loop(key, iv))
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ {parts[1]} এ ব্যান শুরু", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ {parts[1]} এ Ban process started", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /ban <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /ban <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/reject '):
                     parts = inPuTMsG.strip().split()
@@ -2280,17 +2280,17 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             reject_spam_running = False
                             reject_spam_task.cancel()
                             await asyncio.sleep(0.3)
-                        await safe_send_message(XX, f"[B][C][FFFFFF]🌀 {parts[1]} এ রিজেক্ট স্প্যাম শুরু", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]🌀 {parts[1]} এ রিজেক্ট Task started", uid, chat_id, key, iv)
                         reject_spam_running = True
                         reject_spam_task = asyncio.create_task(reject_spam_loop(parts[1], key, iv))
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /reject <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /reject <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/reject_stop':
                     if reject_spam_task and not reject_spam_task.done():
                         reject_spam_running = False
                         reject_spam_task.cancel()
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ রিজেক্ট স্প্যাম বন্ধ", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ রিজেক্ট Task stopped", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/evos'):
                     parts = inPuTMsG.strip().split()
@@ -2304,13 +2304,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         await asyncio.sleep(0.3)
                     evo_cycle_running = True
                     evo_cycle_task = asyncio.create_task(evo_gun_cycle(uids, EVO_IDS, key, iv, region))
-                    await safe_send_message(XX, f"[B][C][FFFFFF]✅ ইভো সাইকেল শুরু", uid, chat_id, key, iv)
+                    await safe_send_message(XX, f"[B][C][FFFFFF]✅ Evo cycle started", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/sevos':
                     if evo_cycle_task and not evo_cycle_task.done():
                         evo_cycle_running = False
                         evo_cycle_task.cancel()
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ ইভো সাইকেল বন্ধ", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ Evo cycle stopped", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/fast '):
                     parts = inPuTMsG.strip().split()
@@ -2327,7 +2327,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 fast_spam_task.cancel()
                             fast_spam_running = True
                             fast_spam_task = asyncio.create_task(fast_emote_spam(uids, emote_id, key, iv, region))
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ দ্রুত স্প্যাম শুরু", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ দ্রুত Task started", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/p '):
                     parts = inPuTMsG.strip().split()
@@ -2343,21 +2343,21 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await asyncio.sleep(0.2)
                             custom_spam_running = True
                             custom_spam_task = asyncio.create_task(custom_emote_spam(tgt, emote_id, times, key, iv, region))
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ কাস্টম স্প্যাম শুরু: {emote_id} x{times}", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ কাস্টম Task started: {emote_id} x{times}", uid, chat_id, key, iv)
                         except ValueError:
-                            await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /p <uid> <emote> <times>", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]Usage: /p <uid> <emote> <times>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/e '):
                     parts = inPuTMsG.strip().split()
                     try:
                         if len(parts) < 2:
-                            await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /e <name> or /e <uid> <name>", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]Usage: /e <name> or /e <uid> <name>", uid, chat_id, key, iv)
                             continue
                         last = parts[-1].lower()
                         is_num = last.isdigit() and last in NUMBER_EMOTES
                         is_name = last in NAME_EMOTES or last in NAME_TO_EMOTE_ID
                         if not (is_num or is_name):
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ ইমোট '{last}' পাওয়া যায়নি", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]❌ Emote '{last}' was not found", uid, chat_id, key, iv)
                             continue
                         tgt_uids = [int(uid)] if len(parts) == 2 else [int(p) for p in parts[1:-1] if p.isdigit()]
                         emote_id = NUMBER_EMOTES.get(last) if is_num else (NAME_EMOTES.get(last) or NAME_TO_EMOTE_ID.get(last))
@@ -2370,7 +2370,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await asyncio.sleep(0.1)
                             except Exception: pass
                         if sc > 0:
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {sc} জনকে ইমোট পাঠানো হয়েছে", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ {sc} জনকে Emote পাঠানো হয়েছে", uid, chat_id, key, iv)
                     except Exception as e:
                         print(f"E cmd error: {e}")
 
@@ -2384,11 +2384,11 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 if len(p) <= 2 and num is None: num = p
                                 else: uids_l.append(p)
                         if not num or not uids_l:
-                            await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /evo <uid> <1-21>", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]Usage: /evo <uid> <1-21>", uid, chat_id, key, iv)
                             continue
                         num_i = int(num)
                         if num_i not in EMOTE_MAP:
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ নাম্বার ১-২১ হতে হবে", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]❌ Number must be between 1 and 21", uid, chat_id, key, iv)
                             continue
                         emote_id = EMOTE_MAP[num_i]
                         for t in uids_l:
@@ -2397,13 +2397,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await SEndPacKeT(whisper_writer, online_writer, 'OnLine', H)
                                 await asyncio.sleep(0.1)
                             except Exception: pass
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ ইভো ইমোট {num_i} পাঠানো হয়েছে", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ ইভো Emote {num_i} পাঠানো হয়েছে", uid, chat_id, key, iv)
                     except Exception as e:
                         print(f"Evo error: {e}")
 
                 elif inPuTMsG.strip().startswith('/title') or inPuTMsG.strip().startswith('/alltitles'):
                     titles_list = [905090075, 904990072, 904990069, 905190079, 904090014, 904090015, 904090024, 904090025, 904090026, 904090027, 904990070, 904990071]
-                    await safe_send_message(XX, f"[B][C][FFFFFF]🎖️ {len(titles_list)} টি টাইটেল পাঠানো হচ্ছে...", uid, chat_id, key, iv)
+                    await safe_send_message(XX, f"[B][C][FFFFFF]🎖️ {len(titles_list)} টি টাইটেল Sending...", uid, chat_id, key, iv)
                     for tid in titles_list:
                         try:
                             pkt = await convert_kyro_to_your_system(int(uid), chat_id, key, iv, nickname="SB", title_id=tid)
@@ -2413,30 +2413,30 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             await asyncio.sleep(2)
                         except Exception as e:
                             print(f"Title error: {e}")
-                    await safe_send_message(XX, f"[B][C][FFFFFF]✅ সব টাইটেল পাঠানো হয়েছে!", uid, chat_id, key, iv)
+                    await safe_send_message(XX, f"[B][C][FFFFFF]✅ All titles have been sent!", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/animation'):
                     parts = inPuTMsG.strip().split()
                     anim_ids = {"1": 914000002, "2": 914000003, "3": 914038001, "4": 914039001, "5": 914042001, "6": 914044001, "7": 914047001, "8": 914047002, "9": 914048001, "10": 914050001, "11": 914051001, "12": 914053001}
                     if len(parts) < 2:
                         lst = "1-rampage\n2-cannibal\n3-devil\n4-scorpio\n5-frostfire\n6-paradox\n7-naruto\n8-aurora\n9-midnight\n10-itachi\n11-dreamspace\n12-eclipse"
-                        await safe_send_message(XX, f"[B][C][FFFFFF]অ্যানিমেশন:\n{lst}", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Animation:\n{lst}", uid, chat_id, key, iv)
                     elif parts[1] in anim_ids:
                         try:
                             pkt = await animation_packet(anim_ids[parts[1]], key, iv)
                             if pkt and online_writer:
                                 online_writer.write(pkt); await online_writer.drain()
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ অ্যানিমেশন {parts[1]} পাঠানো হয়েছে!", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ Animation {parts[1]} পাঠানো হয়েছে!", uid, chat_id, key, iv)
                         except Exception as e:
                             print(f"Anim error: {e}")
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]❌ অ্যানিমেশন পাওয়া যায়নি", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]❌ Animation was not found", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/b '):
                     parts = inPuTMsG.strip().split()
                     bundle_ids = {"1": 914000002, "2": 914000003, "3": 914038001, "4": 914039001, "5": 914042001, "6": 914044001, "7": 914047001, "8": 914047002, "9": 914048001, "10": 914050001, "11": 914051001, "12": 914053001, "13": 914055001}
                     if len(parts) < 2:
-                        await safe_send_message(XX, f"[B][C][FFFFFF]ব্যবহার: /b <1-12>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Usage: /b <1-12>", uid, chat_id, key, iv)
                     elif parts[1] in bundle_ids:
                         bid = bundle_ids[parts[1]]
                         try:
@@ -2447,11 +2447,11 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             b_pkt = await Look_Changer(bid, key, iv, look_type=1, region=region)
                             if b_pkt and online_writer:
                                 online_writer.write(b_pkt); await online_writer.drain()
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ বান্ডেল {parts[1]} পাঠানো হয়েছে!", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ Bundle {parts[1]} পাঠানো হয়েছে!", uid, chat_id, key, iv)
                         except Exception as e:
                             print(f"Bundle error: {e}")
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]❌ বান্ডেল পাওয়া যায়নি", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]❌ Bundle was not found", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/sticker'):
                     try:
@@ -2464,7 +2464,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/love '):
                     try:
                         name = inPuTMsG.strip()[6:].strip()
-                        msgs = [f"[B][C][FF0000]❤️ {name} তুমি আমার জান! ❤️", f"[B][C][FF0000]💕 {name} তোমাকে ছাড়া কিছু নেই! 💕", f"[B][C][FFFFFF]💖 {name} তুমিই আমার সব! 💖", f"[B][C][FF0000]💗 {name} তুমি আমার দুনিয়া! 💗", f"[B][C][FF0000]💘 {name} আমি তোমাকে অনেক ভালোবাসি! 💘"]
+                        msgs = [f"[B][C][FF0000]❤️ {name} you are my love! ❤️", f"[B][C][FF0000]💕 {name} I have nothing without you! 💕", f"[B][C][FFFFFF]💖 {name} you are everything to me! 💖", f"[B][C][FF0000]💗 {name} you are my world! 💗", f"[B][C][FF0000]💘 {name} I love you so much! 💘"]
                         for m in msgs:
                             P = await SEndMsG(XX, m, uid, chat_id, key, iv)
                             await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
@@ -2477,7 +2477,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         name = inPuTMsG.strip()[6:].strip()
                         blocked = ["DIABLO", "DIABLO DIABLO", "DIABLO.DIABLO"]
                         if name.lower() in blocked:
-                            await safe_send_message(XX, f"[B][C][FF0000]⚠️ বট মালিককে টার্গেট করা যাবে না!", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]⚠️ The bot owner cannot be targeted!", uid, chat_id, key, iv)
                             continue
                         msgs = [f"[B][C][FF0000]{name} খানকির বাচ্চা! 🤬", f"[B][C][FF0000]{name} নোংরা নালার কীট! 🐛", f"[B][C][FF0000]{name} ভোসড়ির! 💢", f"[B][C][FF0000]{name} মাদারচোদ! 😡", f"[B][C][FF0000]{name} হারামী! 💀"]
                         for m in msgs:
@@ -2501,7 +2501,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/praisa '):
                     try:
                         name = inPuTMsG.strip()[8:].strip()
-                        msgs = [f"[B][C][FFFFFF]🌟 {name} তুমি অসাধারণ মানুষ! 🌟", f"[B][C][FFFFFF]🔥 {name} তোমার পরিশ্রম একদিন রঙ দেবে! 🔥", f"[B][C][FFFFFF]💎 {name} তুমি ইউনিক! 💎"]
+                        msgs = [f"[B][C][FFFFFF]🌟 {name} you are an amazing person! 🌟", f"[B][C][FFFFFF]🔥 {name} your hard work will pay off! 🔥", f"[B][C][FFFFFF]💎 {name} you are unique! 💎"]
                         for m in msgs:
                             P = await SEndMsG(XX, m, uid, chat_id, key, iv)
                             await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
@@ -2512,7 +2512,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/later '):
                     try:
                         name = inPuTMsG.strip()[7:].strip()
-                        msg = f"[B][C][FF0000]💌 প্রিয় {name} 💌\n\nতোমার স্মৃতিতে দিন কেটে যায়,\nতোমাকে ছাড়া মন কাঁদে।\n\n💕 তোমার চিরকাল 💕"
+                        msg = f"[B][C][FF0000]💌 Dear {name} 💌\n\nMy days pass thinking of you,\nmy heart misses you।\n\n💕 Yours forever 💕"
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                     except Exception as e:
@@ -2521,61 +2521,61 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/sadlater '):
                     try:
                         name = inPuTMsG.strip()[10:].strip()
-                        msg = f"[B][C][FFFFFF]💔 {name} 💔\n\nভাঙা মনের আওয়াজ শোনো,\nপ্রতি রাতে তোমার স্মৃতি আসে।\n\n💔 একা 💔"
+                        msg = f"[B][C][FFFFFF]💔 {name} 💔\n\nListen to the sound of a broken heart,\nyour memory returns every night।\n\n💔 একা 💔"
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                     except Exception as e:
                         print(f"Sad error: {e}")
 
                 elif inPuTMsG.strip() == '/joke':
-                    jokes = ["শিক্ষক: হোমওয়ার্ক কেন করনি?\nছাত্র: স্যার, কারেন্ট চলে গিয়েছিল।\nশিক্ষক: দিনে কেন করনি?\nছাত্র: দিনে তো ঘুম আসে।\n🤣", "স্ত্রী: জানু, আমাকে একটা কথা বলো।\nস্বামী: হ্যাঁ বলো।\nস্ত্রী: আমি সুন্দরী নাকি তোমার মা?\nস্বামী: দুজনেই অনেক সুন্দরী।\n😂"]
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]😂 জোকস 😂\n\n{random.choice(jokes)}", uid, chat_id, key, iv)
+                    jokes = ["শিক্ষক: হোমওয়ার্ক কেন করনি?\nছাত্র: স্যার, কারেন্ট চলে গিয়েছিল।\nশিক্ষক: Dayে কেন করনি?\nছাত্র: Dayে তো ঘুম আসে।\n🤣", "স্ত্রী: জানু, আমাকে একটা কথা বলো।\nস্বামী: হ্যাঁ বলো।\nস্ত্রী: আমি সুন্দরী নাকি তোমার মা?\nস্বামী: দুজনেই অনেক সুন্দরী।\n😂"]
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]😂 JOKES 😂\n\n{random.choice(jokes)}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/dare':
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 ডেয়ার 🎲\n\n{random.choice(['🔥 ৫ মিনিট চোখ বন্ধ করে রাখো!', '😂 পরের ১০ মিনিট শুধু হাসতে থাকো!', '🐔 মুরগির মতো ডাকো!'])}", uid, chat_id, key, iv)
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 DARE 🎲\n\n{random.choice(['🔥 ৫ মিনিট চোখ বন্ধ করে রাখো!', '😂 পরের ১০ মিনিট শুধু হাসতে থাকো!', '🐔 মুরগির মতো ডাকো!'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/truth':
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 ট্রুথ 🤔\n\n{random.choice(['💕 তুমি কাকে সবচেয়ে বেশি ভালোবাসো?', '🤫 তোমার সবচেয়ে বড় সিক্রেট কী?', '💔 তোমার ক্রাশ কে?'])}", uid, chat_id, key, iv)
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 TRUTH 🤔\n\n{random.choice(['💕 Who do you love the most?', '🤫 What is your biggest secret?', '💔 Who is your crush?'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/wyr':
-                    a, b = random.choice([("অদৃশ্য হওয়ার শক্তি", "উড়ার শক্তি"), ("সুপারম্যান হওয়া", "ব্যাটম্যান হওয়া")])
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 তুমি কোনটা চাও?\n\nA) {a}\n\nB) {b}", uid, chat_id, key, iv)
+                    a, b = random.choice([("The power to become invisible", "The power to fly"), ("Being Superman", "Being Batman")])
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 Which one would you choose?\n\nA) {a}\n\nB) {b}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/quiz':
-                    q, a = random.choice([("বাংলাদেশের রাজধানী?", "ঢাকা"), ("১ কিলোমিটার = কত মিটার?", "১০০০")])
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🧠 কুইজ 🧠\n\n❓ {q}\n\n✅ উত্তর: {a}", uid, chat_id, key, iv)
+                    q, a = random.choice([("Capital of Bangladesh?", "Dhaka"), ("১ কিলোমিটার = কত মিটার?", "১০০০")])
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🧠 QUIZ 🧠\n\n❓ {q}\n\n✅ Answer: {a}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/roll':
                     d1, d2 = random.randint(1, 6), random.randint(1, 6)
                     faces = {1: "⚀", 2: "⚁", 3: "⚂", 4: "⚃", 5: "⚄", 6: "⚅"}
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 ডাইস 🎲\n\n🎯 ডাইস ১: {faces[d1]} {d1}\n🎯 ডাইস ২: {faces[d2]} {d2}\n\n📊 মোট: {d1+d2}/12", uid, chat_id, key, iv)
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 DICE 🎲\n\n🎯 DICE ১: {faces[d1]} {d1}\n🎯 DICE ২: {faces[d2]} {d2}\n\n📊 Total: {d1+d2}/12", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() in ('/zodiac', '/rashi'):
-                    signs = {"মেষ ♈": ("লাল", "৯", "মঙ্গলবার"), "বৃষ ♉": ("সবুজ", "৬", "শুক্রবার")}
+                    signs = {"Aries ♈": ("Red", "৯", "Tuesday"), "Taurus ♉": ("Green", "৬", "Friday")}
                     s, d = random.choice(list(signs.items()))
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🌟 রাশিফল 🌟\n\n🔮 রাশি: {s}\n🎨 রঙ: {d[0]}\n🔢 নাম্বার: {d[1]}\n📅 দিন: {d[2]}\n\n📜 {random.choice(['আজ তোমার দিন দুর্দান্ত যাবে!', 'ভালোবাসায় আজ সুখবর আসতে পারে!'])}", uid, chat_id, key, iv)
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🌟 HOROSCOPE 🌟\n\n🔮 Sign: {s}\n🎨 Color: {d[0]}\n🔢 Number: {d[1]}\n📅 Day: {d[2]}\n\n📜 {random.choice(['আজ তোমার Day দুর্দান্ত যাবে!', 'You may receive good news in love today!'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() in ('/weather', '/abohawa'):
-                    city = random.choice(["ঢাকা", "চট্টগ্রাম", "খুলনা", "রাজশাহী"])
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🌤️ আবহাওয়া 🌤️\n\n📍 শহর: {city}\n🌡️ তাপমাত্রা: {random.randint(20, 40)}°C\n☁️ আবহাওয়া: {random.choice(['☀️ রোদ', '🌤️ আংশিক মেঘ', '🌧️ বৃষ্টি'])}", uid, chat_id, key, iv)
+                    city = random.choice(["Dhaka", "Chattogram", "Khulna", "Rajshahi"])
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🌤️ WEATHER 🌤️\n\n📍 City: {city}\n🌡️ তাপমাত্রা: {random.randint(20, 40)}°C\n☁️ WEATHER: {random.choice(['☀️ Sunny', '🌤️ Partly cloudy', '🌧️ Taurus্টি'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip().startswith('/luck '):
                     name = inPuTMsG.strip()[6:].strip().title()
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🔮 ভাগ্য 🔮\n\n👤 নাম: {name}\n\n{random.choice([f'🌟 {name} তুমি শীঘ্রই বড় সাফল্য পাবে!', f'💰 {name} তোমার জীবনে অনেক টাকা আসবে!'])}", uid, chat_id, key, iv)
+                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🔮 FORTUNE 🔮\n\n👤 নাম: {name}\n\n{random.choice([f'🌟 {name} great success is coming your way!', f'💰 {name} prosperity is coming your way!'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip().startswith('/info '):
                     parts = inPuTMsG.strip().split()
                     if len(parts) >= 2 and parts[1].isdigit():
-                        await safe_send_message(XX, f"[B][C][FFFFFF]🔍 {parts[1]} এর তথ্য আনা হচ্ছে...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]🔍 {parts[1]} profile is being fetched...", uid, chat_id, key, iv)
                         try:
                             ok, data = await get_player_info(parts[1])
                             if ok:
@@ -2589,9 +2589,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             else:
                                 await safe_send_message(XX, f"[B][C][FF0000]❌ {data}", uid, chat_id, key, iv)
                         except Exception as e:
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ ত্রুটি: {e}", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]❌ Error: {e}", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /info <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /info <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/check '):
                     parts = inPuTMsG.strip().split()
@@ -2599,11 +2599,11 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         try:
                             reply = await check_ban_auto(parts[1])
                         except Exception as e:
-                            reply = f"[B][C][FF0000]❌ ত্রুটি: {e}"
+                            reply = f"[B][C][FF0000]❌ Error: {e}"
                         P = await SEndMsG(XX, reply, uid, chat_id, key, iv)
                         if P: await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /check <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /check <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/guild '):
                     parts = inPuTMsG.strip().split()
@@ -2724,19 +2724,19 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/ai '):
                     question = inPuTMsG.strip()[4:].strip()
                     if question:
-                        await safe_send_message(XX, f"[B][C][FFFFFF]🤖 এআই ভাবছে...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]🤖 AI is thinking...", uid, chat_id, key, iv)
                         try:
                             ai_ok, answer = await talk_with_ai_api(question)
-                            msg = f"[B][C][FFFFFF]🤖 এআই উত্তর:\n\n[FFFFFF]{answer}" if ai_ok else f"[B][C][FF0000]❌ এআই ত্রুটি: {answer}"
+                            msg = f"[B][C][FFFFFF]🤖 এআই Answer:\n\n[FFFFFF]{answer}" if ai_ok else f"[B][C][FF0000]❌ এআই Error: {answer}"
                         except Exception as e:
-                            msg = f"[B][C][FF0000]❌ ত্রুটি: {e}"
+                            msg = f"[B][C][FF0000]❌ Error: {e}"
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip().startswith('/mth'):
                     parts = inPuTMsG.strip().split(maxsplit=1)
                     if len(parts) < 2:
-                        await safe_send_message(XX, f"[B][C][FFFFFF]ব্যবহার: /mth 2+2", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Usage: /mth 2+2", uid, chat_id, key, iv)
                     else:
                         expr = parts[1].strip().replace("×", "*").replace("÷", "/").replace("x", "*")
                         try:
@@ -2744,10 +2744,10 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             if not _re.match(r'^[\d\s\+\-\*\/\.\(\)\%]+$', expr): raise ValueError("Invalid")
                             result = eval(expr)
                             if isinstance(result, float) and result == int(result): result = int(result)
-                            P = await SEndMsG(XX, f"[B][C][FFFFFF]🧮 ক্যালকুলেটর\n\nএক্সপ্রেশন: {expr}\nফলাফল: {result}", uid, chat_id, key, iv)
+                            P = await SEndMsG(XX, f"[B][C][FFFFFF]🧮 CALCULATOR\n\nExpression: {expr}\nResult: {result}", uid, chat_id, key, iv)
                             await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                         except Exception:
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ ভুল এক্সপ্রেশন", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FF0000]❌ ভুল Expression", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith("/add ") and str(uid) == admin_uid:
                     parts = inPuTMsG.strip().split()
@@ -2755,8 +2755,8 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         try:
                             ok, msg = await send_friend_request(parts[1], ToKen, region)
                             reply = f"[B][C]{get_random_color()} {msg}"
-                        except Exception as e: reply = f"[B][C][FF0000]ত্রুটি: {e}"
-                    else: reply = f"[B][C][FF0000]ব্যবহার: /add <uid>"
+                        except Exception as e: reply = f"[B][C][FF0000]Error: {e}"
+                    else: reply = f"[B][C][FF0000]Usage: /add <uid>"
                     P = await SEndMsG(XX, reply, uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
@@ -2766,8 +2766,8 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         try:
                             ok, msg = await remove_friend(parts[1], ToKen, region)
                             reply = f"[B][C]{get_random_color()} {msg}"
-                        except Exception as e: reply = f"[B][C][FF0000]ত্রুটি: {e}"
-                    else: reply = f"[B][C][FF0000]ব্যবহার: /remove <uid>"
+                        except Exception as e: reply = f"[B][C][FF0000]Error: {e}"
+                    else: reply = f"[B][C][FF0000]Usage: /remove <uid>"
                     P = await SEndMsG(XX, reply, uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
@@ -2782,7 +2782,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         if freeze_task and not freeze_task.done(): freeze_running = False; freeze_task.cancel(); await asyncio.sleep(0.3)
                         freeze_running = True
                         freeze_task = asyncio.create_task(freeze_emote_spam(tgt, key, iv, region, XX, chat_id, uid))
-                        await safe_send_message(XX, f"[B][C][FFFFFF]❄️ {tgt} এ ফ্রিজ শুরু", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]❄️ {tgt} এ Freeze started", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/room '):
                     parts = inPuTMsG.strip().split()
@@ -2792,9 +2792,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             for i in range(3000):
                                 spam_p = await Room_Spam(tgt, rid, "SB", key, iv)
                                 await SEndPacKeT(whisper_writer, online_writer, 'OnLine', spam_p)
-                                if (i + 1) % 50 == 0: print(f"রুম স্প্যাম অগ্রগতি: {i+1}/3000")
+                                if (i + 1) % 50 == 0: print(f"Room task progress: {i+1}/3000")
                                 await asyncio.sleep(0.05)
-                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ রুম স্প্যাম সম্পন্ন", uid, chat_id, key, iv)
+                            await safe_send_message(XX, f"[B][C][FFFFFF]✅ Room task completed", uid, chat_id, key, iv)
                         except Exception as e:
                             print(f"Room spam error: {e}")
 
