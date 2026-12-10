@@ -2641,7 +2641,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     parts = inPuTMsG.strip().split()
                     if len(parts) == 2 and parts[1].isdigit():
                         target_uid = parts[1]
-                        await safe_send_message(XX, f"[B][C][FFFFFF]Fetching profile for {target_uid}...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][00D1FF]Fetching player info for UID {target_uid}...", uid, chat_id, key, iv)
                         try:
                             ok, data = await asyncio.wait_for(get_player_info(target_uid), timeout=14)
                             if not ok:
@@ -2809,7 +2809,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         await safe_send_message(XX, "[B][C][FFFFFF]Usage: /math 7+7", uid, chat_id, key, iv)
                     else:
                         expression = parts[1].strip()
-                        await safe_send_message(XX, "[B][C][00D1FF]Solving calculation...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][00D1FF]Calculating: {expression}...", uid, chat_id, key, iv)
                         try:
                             math_ok, math_text = await get_math_result_api(expression)
                             await safe_send_message(XX, math_text, uid, chat_id, key, iv)
