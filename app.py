@@ -92,13 +92,11 @@ def logout():
 
 
 @app.get("/")
-@login_required
 def index():
     return render_template("index.html")
 
 
 @app.get("/admin")
-@login_required
 def admin_page():
     return render_template("admin.html")
 
@@ -109,7 +107,6 @@ def health():
 
 
 @app.get("/api/proxy_guild")
-@login_required
 def proxy_guild():
     action = request.args.get("type", "")
     routes = {
@@ -143,7 +140,6 @@ def proxy_guild():
 
 
 @app.post("/api/admin")
-@login_required
 def admin_login():
     data = request.get_json(silent=True) or {}
     if data.get("action") != "login" or not admin_allowed({"passkey": data.get("password")}):
@@ -155,7 +151,6 @@ def admin_login():
 
 @app.post("/api/admin/files")
 @app.post("/api/admin/action")
-@login_required
 def admin_files():
     data = request.get_json(silent=True) or {}
     if not admin_allowed(data):
@@ -198,7 +193,6 @@ def admin_files():
 
 
 @app.post("/api/admin/broadcast")
-@login_required
 def admin_broadcast():
     data = request.get_json(silent=True) or {}
     if not admin_allowed(data):
@@ -211,7 +205,6 @@ def admin_broadcast():
 
 
 @app.post("/api/control")
-@login_required
 def control_bot():
     data = request.get_json(silent=True) or {}
     action = data.get("action")
