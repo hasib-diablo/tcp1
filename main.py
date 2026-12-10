@@ -74,23 +74,23 @@ async def MaiiiinE():
     try:
         Uid, Pw = load_bot_credentials()
     except (FileNotFoundError, ValueError) as e:
-        log("ERROR", f"bot.txt কনফিগারেশন সমস্যা: {e}")
+        log("ERROR", f"bot.txt configuration error: {e}")
         return
 
     REGION_PREF = "BD"
 
     print_banner()
-    log("INFO", "লগইন প্রক্রিয়া শুরু হচ্ছে ...")
-    log("INFO", f"লক্ষ্য অঞ্চল: {REGION_PREF}")
+    log("INFO", "Starting login process ...")
+    log("INFO", f"Target region: {REGION_PREF}")
 
     try:
         result = await DIABLO_AetherLogin.do_login(Uid, Pw, REGION_PREF)
     except Exception as e:
-        log("ERROR", f"লগইন সমস্যা: {e}")
+        log("ERROR", f"Login error: {e}")
         return
 
     if not result:
-        log("ERROR", "লগইন ব্যর্থ হয়েছে।")
+        log("ERROR", "লগইন Failed হয়েছে।")
         await asyncio.sleep(10)
         return
 
@@ -128,7 +128,7 @@ async def MaiiiinE():
 """ + RESET)
     print(PURPLE + "╚" + "═" * 58 + "╝" + RESET)
 
-    print_box("অ্যাকাউন্টের তথ্য", [
+    print_box("ACCOUNT INFORMATION", [
         f"UID          : {result['bot_uid']}",
         f"NAME         : {acc_name}",
         f"REGION       : {result['region']}",
@@ -137,13 +137,13 @@ async def MaiiiinE():
         f"GAME SERVER  : {online_ip}:{online_port}",
     ], GREEN)
 
-    print_box("বটের অবস্থা", [
-        "লগইন সফল হয়েছে",
-        "অনুমোদন প্রস্তুত",
-        "টিসিপি সংযোগ প্রস্তুত হচ্ছে",
+    print_box("BOT STATUS", [
+        "Login successful",
+        "Authorization ready",
+        "Preparing TCP connection",
     ], PURPLE)
 
-    log("INFO", "অথেনটিকেশন টোকেন তৈরি করা হচ্ছে ...")
+    log("INFO", "Generating authentication token ...")
 
     ChatAutH = create_auth_token_chat(
         int(result["bot_uid"]), result["token"],
@@ -154,9 +154,9 @@ async def MaiiiinE():
         int(timestamp), key, iv
     )
 
-    log("OK", "অথেনটিকেশন টোকেন তৈরি হয়েছে।")
+    log("OK", "Authentication token generated।")
 
-    log("WAIT", "চ্যাট সার্ভারের সাথে সংযোগ স্থাপন করা হচ্ছে ...")
+    log("WAIT", "Connecting to chat server ...")
     ready_event = asyncio.Event()
 
     t1 = asyncio.create_task(
@@ -169,11 +169,11 @@ async def MaiiiinE():
     )
 
     await ready_event.wait()
-    log("OK", "চ্যাট সার্ভার সংযোগ সফল হয়েছে।")
+    log("OK", "Chat server connected successfully।")
 
     await asyncio.sleep(1)
 
-    log("WAIT", "অনলাইন সার্ভারের সাথে সংযোগ স্থাপন করা হচ্ছে ...")
+    log("WAIT", "Connecting to online server ...")
 
     t2 = asyncio.create_task(
         TcPOnLine(online_ip, online_port, key, iv, OnlineAutH)
@@ -183,12 +183,12 @@ async def MaiiiinE():
     print("═" * 70)
     print(render('BOT ONLINE', colors=['green', 'white'], align='center'))
     print("═" * 70)
-    print_line("মালিক", "DIABLO")
-    print_line("অঞ্চল", result['region'])
-    print_line("বট ইউআইডি", result['bot_uid'])
-    print_line("নাম", acc_name)
-    print_line("ক্ল্যান", str(clan_id) if clan_id else "None")
-    print_line("অবস্থা", "\033[1;32m● RUNNING\033[0m")
+    print_line("OWNER", "DIABLO")
+    print_line("REGION", result['region'])
+    print_line("BOT UID", result['bot_uid'])
+    print_line("NAME", acc_name)
+    print_line("CLAN", str(clan_id) if clan_id else "None")
+    print_line("STATUS", "\033[1;32m● RUNNING\033[0m")
     print("═" * 70)
 
     await asyncio.gather(t1, t2)
@@ -245,7 +245,7 @@ def print_banner():
     print(render("PREMIUM TCP BOT", colors=["red", "white"], align="center"))
     print(f"\033[1;35m{'═' * 60}\033[0m")
     print(render("★ EVO • TEAM • MATCH ★", colors=["cyan", "white"], align="center"))
-    print(render("© DIABLO প্রিমিয়াম", colors=["yellow", "white"], align="center"))
+    print(render("© DIABLO PREMIUM", colors=["yellow", "white"], align="center"))
     print(f"\033[1;35m{'═' * 60}\033[0m")
 
 def print_box(title, lines, color="\033[1;35m"):
@@ -281,15 +281,15 @@ async def StarTinG():
             await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
 
         except asyncio.TimeoutError:
-            log("WARN", "সেশন শেষ হয়েছে। পুনরায় চালু হচ্ছে ...")
+            log("WARN", "Session ended. Restarting ...")
             await asyncio.sleep(3)
 
         except KeyboardInterrupt:
-            log("WARN", "বট বন্ধ করা হয়েছে।")
+            log("WARN", "Bot has been stopped।")
             sys.exit(0)
 
         except Exception as e:
-            log("ERROR", f"সমস্যা: {e}")
+            log("ERROR", f"Error: {e}")
             await asyncio.sleep(5)
 
 
@@ -297,4 +297,4 @@ if __name__ == '__main__':
     try:
         asyncio.run(StarTinG())
     except KeyboardInterrupt:
-        print("\nবট বন্ধ করা হয়েছে।")
+        print("\nBot has been stopped।")
