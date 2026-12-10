@@ -1263,9 +1263,9 @@ async def get_math_result_api(expression):
         return False, "[B][C][FF0000]Math API returned invalid data."
 
     result_text = (
-        f"[B][C][FFFFFF]expression: {data.get('expression', expression)}\\n"
-        f"result: {data.get('result', 'N/A')}\\n"
-        f"success: {str(data.get('success', False)).lower()}\\n"
+        f"[B][C][FFFFFF]expression: {data.get('expression', expression)}\n"
+        f"result: {data.get('result', 'N/A')}\n"
+        f"success: {str(data.get('success', False)).lower()}\n"
         f"cleaned: {data.get('cleaned', 'N/A')}"
     )
     return bool(data.get("success")), result_text
@@ -1295,37 +1295,56 @@ async def get_guild_info_api(guild_id, guild_region="BD"):
     )
 
 
+def _find_player_field(data, candidate_names):
+    """Find a field in the /info response, including nested profile sections."""
+    wanted = {name.lower().replace("_", "") for name in candidate_names}
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if str(key).lower().replace("_", "") in wanted and value not in (None, ""):
+                return value
+        for value in data.values():
+            found = _find_player_field(value, candidate_names)
+            if found not in (None, ""):
+                return found
+    elif isinstance(data, list):
+        for value in data:
+            found = _find_player_field(value, candidate_names)
+            if found not in (None, ""):
+                return found
+    return None
+
+
 async def get_level_info_api(player_uid):
-    ok, data = await _diablo_api_json(
-        f"https://danger-level-info.vercel.app/level/{player_uid}"
-    )
+    """Get level and EXP from the same player-info API used by /info."""
+    ok, data = await get_player_info(player_uid)
     if not ok:
         return False, data
-    if not data.get("success"):
-        return False, "Player level information not found"
+    level = _find_player_field(data, ("level", "current_level", "player_level"))
+    exp = _find_player_field(data, ("exp", "experience", "current_exp"))
+    if level is None:
+        return False, "Level information was not included in the /info API response."
     return True, (
-        f"[B][C][FFD700]🎚 PLAYER LEVEL INFO\n"
-        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\n"
+        f"[B][C][FFD700]PLAYER LEVEL INFO\n"
         f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\n"
-        f"[B][C][00D1FF]Level: [FFFFFF]{data.get('current_level', 'N/A')}\n"
-        f"[B][C][00D1FF]Current EXP: [FFFFFF]{data.get('current_exp', 0)}\n"
-        f"[B][C][00D1FF]EXP needed: [FFFFFF]{data.get('exp_needed', 0)}\n"
-        f"[B][C][00D1FF]Progress: [FFFFFF]{data.get('progress_percentage', 0)}%\n"
-        f"[B][C][00D1FF]EXP to Lv100: [FFFFFF]{data.get('exp_needed_for_100', 0)}"
+        f"[B][C][00D1FF]Level: [FFFFFF]{level}\n"
+        f"[B][C][00D1FF]EXP: [FFFFFF]{exp if exp is not None else 'N/A'}"
     )
 
 
 async def get_region_info_api(player_uid):
-    ok, data = await _diablo_api_json(
-        "https://diablo-region-api.vercel.app/region", {"uid": player_uid}
-    )
+    """Get region from the same player-info API used by /info."""
+    ok, data = await get_player_info(player_uid)
     if not ok:
         return False, data
+    player_region = _find_player_field(data, ("region", "server", "country"))
+    if player_region is None:
+        return False, "Region information was not included in the /info API response."
+    nickname = _find_player_field(data, ("nickname", "name", "player_name")) or "Unknown"
     return True, (
-        f"[B][C][FFD700]🌍 PLAYER REGION\n"
-        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\n"
-        f"[B][C][00D1FF]UID: [FFFFFF]{data.get('uid', player_uid)}\n"
-        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('region', 'Unknown')}"
+        f"[B][C][FFD700]PLAYER REGION\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{nickname}\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{player_region}"
     )
 
 
@@ -1431,10 +1450,10 @@ async def get_social_info_api(kind, username):
     subscribers = "N/A" if subscribers is None else str(subscribers)
     total_views = "N/A" if total_views is None else str(total_views)
     result_text = (
-        "[B][C][FF0000]YOUTUBE CHANNEL INFO\\n"
-        f"[B][C][FFFFFF]Channel: {channel_name}\\n"
-        f"[B][C][FFFFFF]Channel ID: {channel_id}\\n"
-        f"[B][C][FFFFFF]Subscribers: {subscribers}\\n"
+        "[B][C][FF0000]YOUTUBE CHANNEL INFO\n"
+        f"[B][C][FFFFFF]Channel: {channel_name}\n"
+        f"[B][C][FFFFFF]Channel ID: {channel_id}\n"
+        f"[B][C][FFFFFF]Subscribers: {subscribers}\n"
         f"[B][C][FFFFFF]Total Views: {total_views}"
     )
     return True, result_text, description
@@ -2689,7 +2708,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
                                 if ok:
                                     await asyncio.sleep(1.5)
-                                    await safe_send_message(XX, f"[B][C][FFD700]📝 CHANNEL DESCRIPTION\\n[B][C][FFFFFF]{description}", uid, chat_id, key, iv)
+                                    await safe_send_message(XX, f"[B][C][FFD700]📝 CHANNEL DESCRIPTION\n[B][C][FFFFFF]{description}", uid, chat_id, key, iv)
                             else:
                                 ok, result_text = result
                                 await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
