@@ -277,7 +277,7 @@ async def StarTinG():
         attempt += 1
 
         try:
-            log("BOT", f"Session #{attempt} শুরু হচ্ছে")
+            log("BOT", f"Session #{attempt} starting ...")
             await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
 
         except asyncio.TimeoutError:
