@@ -2180,7 +2180,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 # ═══════════════════════════════════════════════
                 # HELP
                 # ═══════════════════════════════════════════════
-                if inPuTMsG.strip() in ("/help", "help", "bot help", "/ᏚAMI"):
+                if inPuTMsG.strip().lower() in ("/help", "help", "/command", "command", "/hi", "hi", "/hello", "hello", "bot help", "/Ꮪami".lower()):
                     # Multi-page DIABLO help menu using the original BOT.py colour-tag style.
                     help_pages = [
                         """[b][c][1E90FF]🤖  D I A B L O  B A S I C  C O M M A N D S
