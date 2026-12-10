@@ -1233,11 +1233,11 @@ async def get_player_ban_status_api(player_uid):
     if not ok:
         return False, data
     return True, (
-        f"[B][C][FFD700]PLAYER BAN STATUS\\n"
-        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\\n"
-        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\\n"
-        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('region', 'Unknown')}\\n"
-        f"[B][C][00D1FF]Status: [FFFFFF]{data.get('ban_status', 'Unknown')}\\n"
+        f"[B][C][FFD700]PLAYER BAN STATUS\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('region', 'Unknown')}\n"
+        f"[B][C][00D1FF]Status: [FFFFFF]{data.get('ban_status', 'Unknown')}\n"
         f"[B][C][00D1FF]Ban period: [FFFFFF]{data.get('ban_period', 'N/A')}"
     )
 
@@ -1257,10 +1257,10 @@ async def get_new_player_info_api(player_uid):
         return False, data.get("error", "Invalid UID or player data not found")
     basic = data.get("basicInfo") or {}
     return True, (
-        f"[B][C][FFD700]PLAYER INFO (NEW API)\\n"
-        f"[B][C][00D1FF]Name: [FFFFFF]{basic.get('nickname', basic.get('name', 'Unknown'))}\\n"
-        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\\n"
-        f"[B][C][00D1FF]Level: [FFFFFF]{basic.get('level', 'N/A')}\\n"
+        f"[B][C][FFD700]PLAYER INFO (NEW API)\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{basic.get('nickname', basic.get('name', 'Unknown'))}\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\n"
+        f"[B][C][00D1FF]Level: [FFFFFF]{basic.get('level', 'N/A')}\n"
         f"[B][C][00D1FF]Region: [FFFFFF]{basic.get('region', api_server)}"
     )
 
@@ -2637,7 +2637,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         await safe_send_message(XX, f"[B][C][FFFFFF]🤖 এআই ভাবছে...", uid, chat_id, key, iv)
                         try:
                             ai_ok, answer = await talk_with_ai_api(question)
-                            msg = f"[B][C][FFFFFF]🤖 এআই উত্তর:\\n\\n[FFFFFF]{answer}" if ai_ok else f"[B][C][FF0000]❌ এআই ত্রুটি: {answer}"
+                            msg = f"[B][C][FFFFFF]🤖 এআই উত্তর:\n\n[FFFFFF]{answer}" if ai_ok else f"[B][C][FF0000]❌ এআই ত্রুটি: {answer}"
                         except Exception as e:
                             msg = f"[B][C][FF0000]❌ ত্রুটি: {e}"
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
