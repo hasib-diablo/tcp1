@@ -1,0 +1,3 @@
+# Put your own bot account credentials here
+bot_uid=YOUR_BOT_UID
+bot_password=YOUR_BOT_PASSWORD
