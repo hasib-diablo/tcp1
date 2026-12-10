@@ -21,27 +21,27 @@ from Pb2 import (
 from xC4 import *
 from xHeaders import *
 
-# --- সমাধান অংশ শুরু ---
+# --- PATCH SECTION START ---
 
 def main():
     """
-    আপনার বটের মূল কাজগুলো (যেমন Manager তৈরি করা বা বট স্টার্ট করা) 
-    সব এই ফাংশনের ভেতরে রাখুন।
+    Put your bot's main tasks here (such as creating the manager or starting the bot). 
+    Keep everything inside this function.
     """
     try:
-        # উদাহরণস্বরূপ:
+        # For example:
         # manager = multiprocessing.Manager()
         # bot.run()
         print("Diablo-V2 Bot is starting safely...")
         
-        # আপনার বাকি কোড এখানে পেস্ট করুন...
+        # Paste the rest of your code here...
         
     except Exception as e:
         print(f"Error occurred: {e}")
         traceback.print_exc()
 
 if __name__ == "__main__":
-    # Render বা ক্লাউড সার্ভারে মাল্টিপ্রসেসিং এরর ঠিক করার আসল চাবিকাঠি এটি
+    # This is the key to fixing multiprocessing errors on Render or cloud servers.
     if sys.platform == 'linux':
         try:
             multiprocessing.set_start_method('fork')
@@ -4351,7 +4351,7 @@ def get_player_add_102(uid):
     except Exception as e: return f"Error: {e}"
 
 async def send_all_friend_requests_async(target_uid):
-    # ১০০টি ফাংশনের মাস্টার লিস্ট
+    # Master list of 100 functions
     functions = [
         get_player_add_1, get_player_add_2, get_player_add_3, get_player_add_4, get_player_add_5,
         get_player_add_6, get_player_add_7, get_player_add_8, get_player_add_9, get_player_add_10,
@@ -4378,15 +4378,15 @@ async def send_all_friend_requests_async(target_uid):
     try:
         loop = asyncio.get_event_loop()
         
-        # ThreadPoolExecutor ব্যবহার করে ১০০টি রিকোয়েস্টকে নন-ব্লকিং ভাবে সাজানো
-        # max_workers=50 দেওয়া হয়েছে যাতে খুব দ্রুত কাজ শেষ হয়
+        # Schedule 100 requests asynchronously using ThreadPoolExecutor
+        # max_workers=50 is set to complete the work quickly
         with ThreadPoolExecutor(max_workers=50) as executor:
             tasks = [
                 loop.run_in_executor(executor, func, target_uid) 
                 for func in functions
             ]
             
-            # সব রিকোয়েস্ট শেষ হওয়া পর্যন্ত অপেক্ষা (কিন্তু বট ফ্রীজ হবে না)
+            # Wait for all requests to finish without freezing the bot
             results = await asyncio.gather(*tasks)
             
         success_count = len([r for r in results if "Error" not in r])
@@ -8382,10 +8382,10 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
                                 initial_message = f"[B][C]{get_random_color()}🚀 Sending Friend Requests..."
                                 await safe_send_message(response.Data.chat_type, initial_message, uid, chat_id, key, iv)
 
-                                # ১০০টি রিকোয়েস্ট একসাথে পাঠানোর জন্য মাস্টার ফাংশন কল
+                                # Call the master function to send 100 requests concurrently
                                 loop = asyncio.get_event_loop()
                                 with ThreadPoolExecutor() as executor:
-                                    # এখানে send_all_friend_requests কল করা হচ্ছে
+                                    # Calling send_all_friend_requests here
                                     final_result = await loop.run_in_executor(executor, get_player_add, target_uid)
 
                                 await safe_send_message(response.Data.chat_type, f"\n[B][C][00FF00]✅ {final_result}\n", uid, chat_id, key, iv)
@@ -8401,7 +8401,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
                                 await safe_send_message(response.Data.chat_type, initial_message, uid, chat_id, key, iv)
 
                                 try:
-                                    # এটি ব্যাকগ্রাউন্ডে ১০০টি রিকোয়েস্ট প্রসেস করবে এবং বট ফ্রীজ হবে না
+                                    # This processes 100 requests in the background without freezing the bot
                                     final_result = await send_all_friend_requests_async(target_uid)
                                     
                                     success_msg = f"\n[B][C][00FF00]✅ {final_result}\n"
@@ -8430,7 +8430,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
                         if inPuTMsG.strip().startswith('/yt'):  
                             print('Processing YouTube command in any chat type')  
 
-                            target_channel = inPuTMsG.strip()[4:].strip()  # /yt এর পরের সব text  
+                            target_channel = inPuTMsG.strip()[4:].strip()  # All text after /yt  
                             if not target_channel:  
                                 error_msg = f"[B][C][FF0000]❌ ERROR! Usage: /yt <channel>\nExample: /yt mg24 gamer\n"  
                                 await safe_send_message(response.Data.chat_type, error_msg, uid, chat_id, key, iv)  
@@ -8487,13 +8487,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
                                 initial_message = f"[B][C]{get_random_color()}\nFetching Event...\n"
                                 await safe_send_message(response.Data.chat_type, initial_message, uid, chat_id, key, iv)
 
-                                # get_event ফাংশন কল করে ইভেন্ট লিস্ট পাওয়া
+                                # Call get_event to retrieve the event list
                                 event_results = get_event(region)
 
-                                # প্রতিটি ইভেন্ট আলাদা মেসেজ হিসেবে পাঠানো, 0.2 সেকেন্ড wait সহ
+                                # Send each event as a separate message with a 0.2-second wait
                                 for event_msg in event_results:
                                     await safe_send_message(response.Data.chat_type, event_msg, uid, chat_id, key, iv)
-                                    await asyncio.sleep(0.2)  # 0.2 সেকেন্ড pause
+                                    await asyncio.sleep(0.2)  # 0.2-second pause
 
                                 #GET CALCULATIONS 
                         if inPuTMsG.strip().startswith('/math'):
