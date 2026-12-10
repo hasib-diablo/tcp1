@@ -1401,21 +1401,23 @@ async def get_social_info_api(kind, username):
         )
     if not data.get("success"):
         return False, "YouTube channel not found"
-    # Send channel details first; send the full description separately after a short delay.
-    description = str(data.get("description") or "No description available")
-    lines = ["[B][C][FF0000]▶ YOUTUBE CHANNEL INFO"]
-    for field, value in data.items():
-        if field == "description":
-            continue
-        label = field.replace("_", " ").title()
-        if value is None:
-            value_text = "N/A"
-        elif isinstance(value, (dict, list)):
-            value_text = str(value)
-        else:
-            value_text = str(value)
-        lines.append(f"[B][C][FFFFFF]{label}: {value_text}")
-    return True, "\\n".join(lines), description
+    description = str(data.get("description") or "").strip()
+    if not description or description.lower() in ("none", "null", "n/a"):
+        description = "Description not provided by the channel."
+    channel_id = data.get("channel_id") or "N/A"
+    channel_name = data.get("channel_name") or "N/A"
+    subscribers = data.get("subscribers")
+    total_views = data.get("total_views")
+    subscribers = "N/A" if subscribers is None else str(subscribers)
+    total_views = "N/A" if total_views is None else str(total_views)
+    result_text = (
+        "[B][C][FF0000]YOUTUBE CHANNEL INFO\\n"
+        f"[B][C][FFFFFF]Channel: {channel_name}\\n"
+        f"[B][C][FFFFFF]Channel ID: {channel_id}\\n"
+        f"[B][C][FFFFFF]Subscribers: {subscribers}\\n"
+        f"[B][C][FFFFFF]Total Views: {total_views}"
+    )
+    return True, result_text, description
 
 
 # ═══════════════════════════════════════════════════════════════
