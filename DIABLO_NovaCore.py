@@ -1167,7 +1167,7 @@ def format_player_info(data):
 
     def clean_label(value):
         text = str(value)
-        text = __import__("re").sub(r"([a-z0-9])([A-Z])", r"\\1 \\2", text)
+        text = __import__("re").sub(r"([a-z0-9])([A-Z])", lambda m: m.group(1) + " " + m.group(2), text)
         return text.replace("_", " ").strip().title()
 
     def clean_value(value):
