@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TCP Control Panel Login</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080610;color:#f8f5ff;font:15px system-ui,sans-serif}.card{width:min(92vw,390px);padding:34px;border:1px solid #7137a5;border-radius:20px;background:#151020;box-shadow:0 20px 70px #0008}h1{font-size:21px;letter-spacing:2px;color:#c084fc}label{display:block;margin:18px 0 7px;color:#c4b5fd;font-size:12px}input,button{width:100%;padding:13px;border-radius:9px;border:1px solid #514064;background:#090711;color:white}button{margin-top:20px;background:#9333ea;border:0;font-weight:700;cursor:pointer}#error{color:#fca5a5;min-height:20px;font-size:13px}
+</style></head><body><main class="card"><h1>TCP CONTROL PANEL</h1><p>Sign in to continue.</p><form id="login"><label for="u">USERNAME</label><input id="u" autocomplete="username" required><label for="p">PASSWORD</label><input id="p" type="password" autocomplete="current-password" required><button>LOGIN</button><p id="error" role="alert"></p></form></main>
+<script>
+document.getElementById("login").addEventListener("submit",async e=>{e.preventDefault();const out=document.getElementById("error");out.textContent="";try{const r=await fetch("/api/login_auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});const d=await r.json();if(r.ok&&d.status==="success")location.href="/";else out.textContent=d.message||"Login failed";}catch(_){out.textContent="Connection failed";}});
+</script></body></html>
