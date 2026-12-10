@@ -2,6 +2,7 @@ import os
 import sys
 import subprocess
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from functools import wraps
 from urllib.parse import urlencode
@@ -137,6 +138,98 @@ def proxy_guild():
             return jsonify(success=False, error="Upstream returned invalid JSON"), 502
     except requests.RequestException as exc:
         return jsonify(success=False, error=f"Guild API request failed: {exc}"), 502
+
+
+@app.get("/api/player_info")
+def player_info():
+    """Return concise, human-readable Free Fire account information."""
+    uid = request.args.get("uid", "").strip()
+    if not uid or not uid.isdigit():
+        return "A valid numeric uid is required.", 400, {"Content-Type": "text/plain; charset=utf-8"}
+
+    try:
+        response = requests.get(
+            "https://das-ff-info.netlify.app/info",
+            params={"uid": uid},
+            timeout=20,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        return "Could not retrieve player information right now.", 502, {"Content-Type": "text/plain; charset=utf-8"}
+
+    basic = payload.get("basicInfo") or {}
+    clan = payload.get("clanBasicInfo") or {}
+    captain = payload.get("captainBasicInfo") or {}
+    pet = payload.get("petInfo") or {}
+    social = payload.get("socialInfo") or {}
+    diamonds = payload.get("diamondCostRes") or {}
+    credit = payload.get("creditScoreInfo") or {}
+
+    def account_date(value):
+        try:
+            return datetime.fromtimestamp(int(value), tz=timezone.utc).strftime("%Y-%m-%d")
+        except (TypeError, ValueError, OverflowError, OSError):
+            return "N/A"
+
+    def number(value):
+        try:
+            return f"{int(value):,}"
+        except (TypeError, ValueError):
+            return str(value if value is not None else "N/A")
+
+    lines = [
+        "FREE FIRE ACCOUNT INFO",
+        "",
+        "PLAYER INFORMATION",
+        f"Nickname: {basic.get('nickname', 'N/A')}",
+        f"Level: {number(basic.get('level'))}",
+        f"Region: {basic.get('region', 'N/A')}",
+        f"EXP: {number(basic.get('exp'))}",
+        f"Likes: {number(basic.get('liked'))}",
+        f"Account Created: {account_date(basic.get('createAt'))}",
+        "",
+        "RANK INFORMATION",
+        f"BR Rank: {basic.get('rank', 'N/A')}",
+        f"BR Points: {number(basic.get('rankingPoints'))}",
+        f"CS Rank: {basic.get('csRank', 'N/A')}",
+        f"CS Points: {number(basic.get('csRankingPoints'))}",
+        f"Badges: {number(basic.get('badgeCnt'))}",
+    ]
+
+    if clan:
+        clan_name = str(clan.get("clanName", "N/A")).strip().strip('"')
+        lines.extend([
+            "",
+            "GUILD INFORMATION",
+            f"Guild: {clan_name}",
+            f"Guild ID: {clan.get('clanId', 'N/A')}",
+            f"Guild Level: {clan.get('clanLevel', 'N/A')}",
+            f"Members: {clan.get('memberNum', 'N/A')}/{clan.get('capacity', 'N/A')}",
+        ])
+        if captain:
+            lines.append(f"Captain: {captain.get('nickname', 'N/A')}")
+
+    if pet:
+        lines.extend([
+            "",
+            "PET INFORMATION",
+            f"Level: {pet.get('level', 'N/A')}",
+            f"EXP: {number(pet.get('exp'))}",
+        ])
+
+    lines.extend([
+        "",
+        "ADDITIONAL INFORMATION",
+        f"Diamonds Spent: {number(diamonds.get('diamondCost'))}",
+        f"Credit Score: {credit.get('creditScore', 'N/A')}",
+    ])
+
+    signature = str(social.get("signature", "")).strip()
+    if signature:
+        lines.extend(["", "DESCRIPTION", signature])
+
+    return "\\n".join(lines), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.post("/api/admin")
