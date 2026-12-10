@@ -1125,20 +1125,42 @@ async def check_banned(player_id):
 
 
 async def get_player_info(player_id):
-    """Fetch the expanded Free Fire profile from the DIABLO info API."""
+    """Fetch a Free Fire profile with strict timeouts and response validation."""
+    url = "https://das-ff-info.netlify.app/info"
+    timeout = aiohttp.ClientTimeout(total=12, connect=5, sock_read=8)
     try:
-        url = "https://das-ff-info.netlify.app/info"
-        timeout = aiohttp.ClientTimeout(total=20)
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get(url, params={"uid": str(player_id)}, ssl=False) as response:
-                if response.status == 200:
-                    payload = await response.json(content_type=None)
-                    if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
-                        payload = payload["data"]
-                    return True, payload
-                return False, f"API Failed: HTTP {response.status}"
+            async with session.get(
+                url,
+                params={"uid": str(player_id).strip()},
+                headers={"Accept": "application/json", "User-Agent": "DIABLO-Bot/1.0"},
+                ssl=False
+            ) as response:
+                body = await response.text()
+                if response.status != 200:
+                    return False, f"Info API returned HTTP {response.status}: {body[:160]}"
+                try:
+                    payload = json.loads(body)
+                except Exception:
+                    return False, f"Info API returned invalid JSON: {body[:160]}"
+                if not isinstance(payload, dict):
+                    return False, "Info API returned an unexpected response format."
+                # Unwrap common API response envelopes.
+                for wrapper in ("data", "result", "playerInfo", "player_info"):
+                    if isinstance(payload.get(wrapper), dict):
+                        payload = payload[wrapper]
+                        break
+                if payload.get("status") == "error":
+                    return False, str(payload.get("message") or "Player information was not found.")
+                if not payload:
+                    return False, "Info API returned empty player data."
+                return True, payload
+    except asyncio.TimeoutError:
+        return False, "Info API timed out. Please try again in a few seconds."
+    except aiohttp.ClientError as e:
+        return False, f"Info API connection error: {str(e)[:100]}"
     except Exception as e:
-        return False, f"API Error: {str(e)[:120]}"
+        return False, f"Info API error: {str(e)[:100]}"
 
 
 def format_player_info(data):
@@ -1203,7 +1225,7 @@ def format_player_info(data):
             heading = title if offset == 0 else f"{title} (CONTINUED)"
             lines = [f"[b][c][FF0000]{heading}"]
             lines.extend(f"[b][c][FFFFFF]{label}: {value[:180]}" for label, value in chunk)
-            messages.append("\\n".join(lines))
+            messages.append("\n".join(lines))
 
     return messages or ["[b][c][FF0000]No profile fields were available for this UID."]
 
@@ -2569,26 +2591,31 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🔮 FORTUNE 🔮\n\n👤 Name: {name}\n\n{random.choice([f'🌟 {name} great success is coming your way!', f'💰 {name} prosperity is coming your way!'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
-                elif inPuTMsG.strip().startswith('/info '):
+                elif inPuTMsG.strip().startswith('/info'):
                     parts = inPuTMsG.strip().split()
-                    if len(parts) >= 2 and parts[1].isdigit():
-                        await safe_send_message(XX, f"[B][C][FFFFFF]Fetching profile for {parts[1]}...", uid, chat_id, key, iv)
+                    if len(parts) == 2 and parts[1].isdigit():
+                        target_uid = parts[1]
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Fetching profile for {target_uid}...", uid, chat_id, key, iv)
                         try:
-                            ok, data = await get_player_info(parts[1])
-                            if ok:
+                            ok, data = await asyncio.wait_for(get_player_info(target_uid), timeout=14)
+                            if not ok:
+                                await safe_send_message(XX, f"[B][C][FF0000]INFO ERROR: {str(data)[:220]}", uid, chat_id, key, iv)
+                            else:
                                 info_messages = format_player_info(data)
                                 for index, message in enumerate(info_messages):
-                                    P = await SEndMsG(XX, message, uid, chat_id, key, iv)
-                                    if P:
-                                        await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                                    sent = await safe_send_message(XX, message, uid, chat_id, key, iv)
+                                    if not sent:
+                                        print(f"[INFO] Could not send message {index + 1}/{len(info_messages)} for UID {target_uid}")
+                                        break
                                     if index < len(info_messages) - 1:
-                                        await asyncio.sleep(1.2)
-                            else:
-                                await safe_send_message(XX, f"[B][C][FF0000]❌ {data}", uid, chat_id, key, iv)
+                                        await asyncio.sleep(0.8)
+                        except asyncio.TimeoutError:
+                            await safe_send_message(XX, "[B][C][FF0000]INFO ERROR: Request timed out. Try again later.", uid, chat_id, key, iv)
                         except Exception as e:
-                            await safe_send_message(XX, f"[B][C][FF0000]❌ Error: {e}", uid, chat_id, key, iv)
+                            print(f"[INFO] UID {target_uid} error: {e}")
+                            await safe_send_message(XX, f"[B][C][FF0000]INFO ERROR: {str(e)[:180]}", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /info <uid>", uid, chat_id, key, iv)
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /info <uid>", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/check '):
                     parts = inPuTMsG.strip().split()
