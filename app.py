@@ -154,12 +154,21 @@ def admin_login():
 
 
 @app.post("/api/admin/files")
+@app.post("/api/admin/action")
 @login_required
 def admin_files():
     data = request.get_json(silent=True) or {}
     if not admin_allowed(data):
         return jsonify(status="error", message="Unauthorized"), 403
     action = data.get("action")
+    if action == "list_files":
+        action = "list"
+    if action == "broadcast":
+        message = str(data.get("message", "")).strip()
+        if not message:
+            return jsonify(status="error", message="Message is empty"), 400
+        socketio.emit("broadcast_msg", {"message": message})
+        return jsonify(status="success", message="Broadcast sent")
     if action == "list":
         ignored = {".git", "__pycache__", ".venv", "venv", "node_modules"}
         found = []
