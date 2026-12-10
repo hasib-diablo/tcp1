@@ -1155,6 +1155,129 @@ def format_check_result(data):
         return f"[b][c]ত্রুটি: {str(e)}"
 
 
+# ─────────────────────────────────────────────────────────────
+# DIABLO public information APIs (read-only)
+# ─────────────────────────────────────────────────────────────
+async def _diablo_api_json(url, params=None):
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.get(url, params=params, ssl=False) as response:
+            if response.status != 200:
+                return False, f"API HTTP {response.status}"
+            try:
+                return True, await response.json(content_type=None)
+            except Exception:
+                return False, "API returned invalid JSON"
+
+
+async def get_guild_info_api(guild_id, guild_region="BD"):
+    ok, data = await _diablo_api_json(
+        "https://guild-info-danger.vercel.app/guild",
+        {"guild_id": guild_id, "region": guild_region}
+    )
+    if not ok:
+        return False, data
+    if data.get("status") != "success":
+        return False, data.get("message", "Guild not found")
+    leader = data.get("guild_leader") or {}
+    officers = data.get("officers") or []
+    return True, (
+        f"[B][C][FFD700]🏰 DIABLO GUILD INFO\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('guild_name', 'Unknown')}\n"
+        f"[B][C][00D1FF]ID: [FFFFFF]{guild_id}\n"
+        f"[B][C][00D1FF]Level: [FFFFFF]{data.get('guild_level', 'N/A')}\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('guild_region', guild_region)}\n"
+        f"[B][C][00D1FF]Members: [FFFFFF]{data.get('current_members', 'N/A')}/{data.get('max_members', 'N/A')}\n"
+        f"[B][C][00D1FF]Slogan: [FFFFFF]{data.get('guild_slogan', 'N/A')}\n"
+        f"[B][C][00D1FF]Leader: [FFFFFF]{leader.get('name', 'Unknown')} ({leader.get('uid', 'N/A')})\n"
+        f"[B][C][00D1FF]Officers: [FFFFFF]{', '.join(map(str, officers)) if officers else 'None'}"
+    )
+
+
+async def get_level_info_api(player_uid):
+    ok, data = await _diablo_api_json(
+        f"https://danger-level-info.vercel.app/level/{player_uid}"
+    )
+    if not ok:
+        return False, data
+    if not data.get("success"):
+        return False, "Player level information not found"
+    return True, (
+        f"[B][C][FFD700]🎚 PLAYER LEVEL INFO\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\n"
+        f"[B][C][00D1FF]Level: [FFFFFF]{data.get('current_level', 'N/A')}\n"
+        f"[B][C][00D1FF]Current EXP: [FFFFFF]{data.get('current_exp', 0)}\n"
+        f"[B][C][00D1FF]EXP needed: [FFFFFF]{data.get('exp_needed', 0)}\n"
+        f"[B][C][00D1FF]Progress: [FFFFFF]{data.get('progress_percentage', 0)}%\n"
+        f"[B][C][00D1FF]EXP to Lv100: [FFFFFF]{data.get('exp_needed_for_100', 0)}"
+    )
+
+
+async def get_region_info_api(player_uid):
+    ok, data = await _diablo_api_json(
+        "https://diablo-region-api.vercel.app/region", {"uid": player_uid}
+    )
+    if not ok:
+        return False, data
+    return True, (
+        f"[B][C][FFD700]🌍 PLAYER REGION\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{data.get('uid', player_uid)}\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('region', 'Unknown')}"
+    )
+
+
+async def get_social_info_api(kind, username):
+    import urllib.parse
+    if kind == "ig":
+        url = "https://kallu-insta-info-api.vercel.app/api/insta/" + urllib.parse.quote(username, safe="")
+    elif kind == "tt":
+        url = "https://tiktok-api-mafia-ayan.vercel.app/tkinfo"
+    else:
+        url = "https://diablo-yt-info.vercel.app/yt-info/yt"
+    params = {"username": username} if kind == "tt" else ({"channel": username.lstrip("@")} if kind == "yt" else None)
+    ok, data = await _diablo_api_json(url, params)
+    if not ok:
+        return False, data
+    if kind == "ig":
+        followers = (data.get("edge_followed_by") or {}).get("count", data.get("followers_count", 0))
+        following = (data.get("edge_follow") or {}).get("count", data.get("following_count", 0))
+        posts = data.get("media_count", (data.get("edge_owner_to_timeline_media") or {}).get("count", 0))
+        return True, (
+            f"[B][C][E84393]📸 INSTAGRAM INFO\n"
+            f"[B][C][FFFFFF]Name: {data.get('full_name', 'Unknown')}\n"
+            f"[B][C][FFFFFF]Username: {username}\n"
+            f"[B][C][FFFFFF]Followers: {followers}\n"
+            f"[B][C][FFFFFF]Following: {following}\n"
+            f"[B][C][FFFFFF]Posts: {posts}\n"
+            f"[B][C][FFFFFF]Private: {data.get('is_private', 'N/A')}\n"
+            f"[B][C][FFFFFF]Verified: {data.get('is_verified', 'N/A')}"
+        )
+    if kind == "tt":
+        if data.get("status") is not True:
+            return False, "TikTok user not found"
+        return True, (
+            f"[B][C][00D1FF]🎵 TIKTOK INFO\n"
+            f"[B][C][FFFFFF]Name: {data.get('name', 'Unknown')}\n"
+            f"[B][C][FFFFFF]Username: {data.get('username', username)}\n"
+            f"[B][C][FFFFFF]Followers: {data.get('followers', 0)}\n"
+            f"[B][C][FFFFFF]Following: {data.get('following', 0)}\n"
+            f"[B][C][FFFFFF]Likes: {data.get('hearts', 0)}\n"
+            f"[B][C][FFFFFF]Videos: {data.get('videos', 0)}"
+        )
+    if not data.get("success"):
+        return False, "YouTube channel not found"
+    return True, (
+        f"[B][C][FF0000]▶ YOUTUBE INFO\n"
+        f"[B][C][FFFFFF]Channel: {data.get('channel_name', 'Unknown')}\n"
+        f"[B][C][FFFFFF]Channel ID: {data.get('channel_id', 'Unknown')}\n"
+        f"[B][C][FFFFFF]Handle: @{username.lstrip('@')}\n"
+        f"[B][C][FFFFFF]Subscribers: {data.get('subscribers', 0)}\n"
+        f"[B][C][FFFFFF]Views: {data.get('total_views', 0)}"
+    )
+
+
 # ═══════════════════════════════════════════════════════════════
 # /status helpers
 # ═══════════════════════════════════════════════════════════════
@@ -1812,52 +1935,62 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 # HELP
                 # ═══════════════════════════════════════════════
                 if inPuTMsG.strip() in ("/help", "help", "bot help", "/ᏚAMI"):
-                    h1_color = get_random_color()
-                    h2_color = get_random_color()
-                    h3_color = get_random_color()
-                    h4_color = get_random_color()
-
-                    h1 = f"""
-[B][C][00FFFF]➤ [FF4FA3]/join <code> [FFD700]» Join Squad
-[B][C][FFD700]➤ [8A5CFF]/exit [00FF99]» Leave Squad
-[B][C][FF8C32]➤ [00FFFF]/spm <uid> [FF4FA3]» Send Requests
-[B][C][00FF99]➤ [FFD700]/stp <uid> [8A5CFF]» Stop Requests
-[B][C][FF4FA3]➤ [00FFFF]/s1 [FFD700]» Spam Craftland
-[B][C][00FFFF]➤ [FF4FA3]/s2 [FFD700]» Spam V1
-[B][C][FFD700]➤ [8A5CFF]/s3 [00FF99]» Spam V2
-[B][C][FF8C32]➤ [00FFFF]/s4 [FF4FA3]» Spam Moderator
-[B][C][00FF99]➤ [FFD700]/s5 [8A5CFF]» Spam SP"""
-
-                    h2 = f"""
-[B][C][00FFFF]➤ [FF4FA3]/e <uid> <emote> [FFD700]» Send Emote
-[B][C][FFD700]➤ [8A5CFF]/e <name> [00FF99]» Named Emote
-[B][C][FF8C32]➤ [00FFFF]/evo <uid> <1-21> [FF4FA3]» Evo Emote
-[B][C][00FF99]➤ [FFD700]/evos [8A5CFF]» Evo Cycle
-[B][C][FF4FA3]➤ [00FFFF]/sevos [FFD700]» Stop Cycle
-[B][C][00FFFF]➤ [FF4FA3]/sticker [FFD700]» Random Sticker
-[B][C][FFD700]➤ [8A5CFF]/b <1-13> [00FF99]» Send Bundle
-[B][C][FF8C32]➤ [00FFFF]/animation <1-12> [FF4FA3]» Animation
-[B][C][00FF99]➤ [FFD700]/magic <code> [8A5CFF]» Magic Bundle"""
-
-                    h3 = f"""
-[B][C][00FFFF]➤ [FF4FA3]/love <name> [FFD700]» Love Messages
-[B][C][FFD700]➤ [8A5CFF]/gali <name> [00FF99]» Gaali Messages
-[B][C][FF8C32]➤ [00FFFF]/rt <name> [FF4FA3]» Roast
-[B][C][00FF99]➤ [FFD700]/praisa <name> [8A5CFF]» Praise
-[B][C][FF4FA3]➤ [00FFFF]/later <name> [FFD700]» Love Letter
-[B][C][00FFFF]➤ [FF4FA3]/sadlater <name> [FFD700]» Sad Letter
-[B][C][FFD700]➤ [8A5CFF]/joke [00FF99]» Hindi Joke
-[B][C][FF8C32]➤ [00FFFF]/luck <name> [FF4FA3]» Fortune
-[B][C][00FF99]➤ [FFD700]/quiz [8A5CFF]» Quiz Game"""
-
-                    h4 = f"""[B][C][00FFFF]যারা নিজেকে [FF66CC]CODEX [FFFFFF]ভাবে [00FF00]তারা আসলে [FF00FF]কিছুই পারে না আসল CODEX হলো Rᴀʏʜᴀɴ VAI[FFFFFF]UID: 2948123442"""
-
-                    for m in (h1, h2, h3, h4):
+                    # Multi-page DIABLO help menu using the original BOT.py colour-tag style.
+                    help_pages = [
+                        """[b][c][1E90FF]🤖  D I A B L O  B A S I C  C O M M A N D S
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF6A00]/join <code>       [00E5FF]Join a squad
+[9B59B6]/exit              [2ECC71]Leave squad
+[1ABC9C]/e <emote>         [F1C40F]Send named/numbered emote
+[E84393]/e <uid> <emote>   [00B894]Send emote to player
+[0984E3]/evo <uid> <num>   [FAB1A0]Send evolution emote
+[6C5CE7]/evos              [FD79A8]Start evo cycle
+[FF6347]/sevos             [55EFC4]Stop evo cycle
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]🎭  E M O T E  &  C O S M E T I C S
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF922B]/sticker           [2ED573]Send random sticker
+[6D214F]/title             [18DCFF]Show titles
+[20BF6B]/alltitles         [F7B731]Show all titles
+[A55EEA]/b <1-13>          [26DE81]Send bundle
+[FF6F61]/animation <1-12>  [1ABC9C]Send animation
+[9B59B6]/magic <code>      [F1C40F]Magic bundle
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]🔍  P L A Y E R  &  G U I L D  A P I S
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF6B6B]/info <uid>        [1ABC9C]Player profile + guild info
+[6A89CC]/status <uid>      [F8C291]Live player status
+[EB2F06]/check <uid>       [38ADA9]Check ban status
+[4A69BD]/guild <id> [region] [F6B93B]Guild information API
+[A65EEA]/lv <uid>          [20BF6B]Player level / EXP API
+[FF9F43]/region <uid>      [1ABC9C]Player region API
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]🌐  S O C I A L  &  U T I L I T Y  A P I S
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF6F00]/ig <username>     [00CEC9]Instagram profile info
+[6F1E51]/tt <username>     [54A0FF]TikTok profile info
+[FF9F43]/yt <channel>      [1ABC9C]YouTube channel info
+[A65EEA]/ai <question>     [20BF6B]Ask AI
+[2C2C54]/mth <expression>  [E55039]Math calculator
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]🛡️  A D M I N  &  C O N T R O L
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[8E44AD]/admin             [2ECC71]Admin / contact information
+[00FF00]/on                [FFFFFF]Enable bot (admin only)
+[FF0000]/off               [FFFFFF]Disable bot (admin only)
+[16A085]/add <uid>         [D35400]Send friend request (admin only)
+[C0392B]/remove <uid>      [27AE60]Remove friend (admin only)
+[FF6347]Use /help to display this command guide.
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]"""
+                    ]
+                    for page_text in help_pages:
                         try:
-                            P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                            if P: await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                            P = await SEndMsG(XX, page_text, uid, chat_id, key, iv)
+                            if P:
+                                await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                             await asyncio.sleep(HELP_DELAY)
-                        except Exception: pass
+                        except Exception as help_error:
+                            print(f"DIABLO help send error: {help_error}")
 
                 elif inPuTMsG.strip() == "/admin":
                     msg = f"""[b][c]{get_random_color()} ═══ DIABLO BOT ═══
@@ -2345,6 +2478,52 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         if P: await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
                     else:
                         await safe_send_message(XX, f"[B][C][FF0000]ব্যবহার: /check <uid>", uid, chat_id, key, iv)
+
+                elif inPuTMsG.strip().startswith('/guild '):
+                    parts = inPuTMsG.strip().split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        guild_region = parts[2].upper() if len(parts) > 2 else region
+                        try:
+                            ok, result_text = await get_guild_info_api(parts[1], guild_region)
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Guild API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
+                    else:
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /guild <guild_id> [region]", uid, chat_id, key, iv)
+
+                elif inPuTMsG.strip().startswith('/lv '):
+                    parts = inPuTMsG.strip().split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        try:
+                            ok, result_text = await get_level_info_api(parts[1])
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Level API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
+                    else:
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /lv <uid>", uid, chat_id, key, iv)
+
+                elif inPuTMsG.strip().startswith('/region '):
+                    parts = inPuTMsG.strip().split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        try:
+                            ok, result_text = await get_region_info_api(parts[1])
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Region API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
+                    else:
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /region <uid>", uid, chat_id, key, iv)
+
+                elif inPuTMsG.strip().startswith(('/ig ', '/tt ', '/yt ')):
+                    parts = inPuTMsG.strip().split(maxsplit=1)
+                    command = parts[0][1:]
+                    if len(parts) < 2 or not parts[1].strip():
+                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /{command} <username/channel>", uid, chat_id, key, iv)
+                    else:
+                        try:
+                            ok, result_text = await get_social_info_api(command, parts[1].strip())
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]{command.upper()} API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/status'):
                     parts = inPuTMsG.strip().split()
