@@ -1125,27 +1125,91 @@ async def check_banned(player_id):
 
 
 async def get_player_info(player_id):
+    """Fetch the expanded Free Fire profile from the DIABLO info API."""
     try:
-        url = f"https://nirob-x-info.vercel.app/info?uid={player_id}"
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, ssl=False) as r:
-                if r.status == 200:
-                    return True, await r.json()
-                return False, f"ব্যর্থ: {r.status}"
+        url = "https://das-ff-info.netlify.app/info"
+        timeout = aiohttp.ClientTimeout(total=20)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url, params={"uid": str(player_id)}, ssl=False) as response:
+                if response.status == 200:
+                    payload = await response.json(content_type=None)
+                    if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
+                        payload = payload["data"]
+                    return True, payload
+                return False, f"API ব্যর্থ: HTTP {response.status}"
     except Exception as e:
-        return False, f"ত্রুটি: {str(e)}"
+        return False, f"API ত্রুটি: {str(e)[:120]}"
 
 
 def format_player_info(data):
-    basic = data.get("basicInfo", {}); clan = data.get("clanBasicInfo", {})
-    captain = data.get("captainBasicInfo", {}); pet = data.get("petInfo", {})
-    social = data.get("socialInfo", {}); credit = data.get("creditScoreInfo", {})
-    diamond = data.get("diamondCostRes", {})
-    def x(v): return str(v) if v else "0"
-    m1 = f"[b][c]{get_random_color()} 🎮 প্লেয়ার ইনফো\n[b][c][FFFFFF]নাম : {captain.get('nickname', basic.get('nickname', 'অজানা'))}\n[b][c][FFFFFF]ইউআইডি : {x(captain.get('accountId', basic.get('accountId', '0')))}\n[b][c][FFFFFF]লাইক : {x(captain.get('liked', basic.get('liked', '0')))}\n[b][c][FFFFFF]লেভেল : {captain.get('level', basic.get('level', '0'))}\n[b][c][FFFFFF]রিজিওন : {captain.get('region', basic.get('region', 'অজানা'))}"
-    m2 = f"[b][c]{get_random_color()} 🏰 গিল্ড ইনফো\n[b][c][FFFFFF]গিল্ড : {clan.get('clanName', 'কোন গিল্ড নেই')}\n[b][c][FFFFFF]গিল্ড আইডি : {x(clan.get('clanId', '0'))}\n[b][c][FFFFFF]লিডার : {x(clan.get('captainId', 'অজানা'))}\n[b][c][FFFFFF]সদস্য : {clan.get('memberNum', '0')}/{clan.get('capacity', '0')}\n[b][c][FFFFFF]লেভেল : {clan.get('clanLevel', '0')}"
-    m3 = f"[b][c]{get_random_color()} ℹ️ অতিরিক্ত তথ্য\n[b][c][FFFFFF]পেট : {pet.get('name', 'N/A')} (Lv {pet.get('level', 'N/A')})\n[b][c][FFFFFF]ক্রেডিট : {credit.get('creditScore', 'N/A')}\n[b][c][FFFFFF]ডায়মন্ড : {diamond.get('diamondCost', 'N/A')}\n[b][c][FFFFFF]বায়ো : {social.get('signature', 'N/A')}"
-    return m1, m2, m3
+    """Create separate, readable chat messages for each API section."""
+    if not isinstance(data, dict):
+        return ["[b][c][FF0000]❌ API থেকে সঠিক তথ্য পাওয়া যায়নি।"]
+
+    basic = data.get("basicInfo") or {}
+    profile = data.get("profileInfo") or {}
+    clan = data.get("clanBasicInfo") or {}
+    captain = data.get("captainBasicInfo") or {}
+    pet = data.get("petInfo") or {}
+    social = data.get("socialInfo") or {}
+    diamond = data.get("diamondCostRes") or {}
+    credit = data.get("creditScoreInfo") or {}
+
+    def val(obj, key, default="N/A"):
+        value = obj.get(key, default) if isinstance(obj, dict) else default
+        if value is None or value == "":
+            return default
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False)
+        return str(value)[:220]
+
+    def section(title, rows):
+        body = [f"[b][c]{get_random_color()} {title}"]
+        body.extend(f"[b][c][FFFFFF]{label}: {value}" for label, value in rows)
+        return "\n".join(body)
+
+    messages = [
+        section("🎮 BASIC INFO", [
+            ("Name", val(basic, "nickname")), ("UID", val(basic, "accountId")),
+            ("Region", val(basic, "region")), ("Level", val(basic, "level")),
+            ("EXP", val(basic, "exp")), ("Likes", val(basic, "liked")),
+            ("BR Rank", val(basic, "rank")), ("BR Rank Points", val(basic, "rankingPoints")),
+            ("CS Rank", val(basic, "csRank")), ("CS Rank Points", val(basic, "csRankingPoints")),
+            ("Max Rank", val(basic, "maxRank")), ("Created", val(basic, "createAt")),
+            ("Last Login", val(basic, "lastLoginAt")), ("Title", val(basic, "title")),
+        ]),
+        section("👕 PROFILE INFO", [
+            ("Avatar ID", val(profile, "avatarId")), ("Clothes", val(profile, "clothes")),
+            ("Equipped Skills", val(profile, "equipedSkills")),
+            ("Primary Weapon", val(profile, "pvePrimaryWeapon")),
+            ("Marked Star", val(profile, "isMarkedStar")),
+        ]),
+        section("🏰 CLAN INFO", [
+            ("Clan Name", val(clan, "clanName")), ("Clan ID", val(clan, "clanId")),
+            ("Captain UID", val(clan, "captainId")), ("Clan Level", val(clan, "clanLevel")),
+            ("Members", val(clan, "memberNum")), ("Capacity", val(clan, "capacity")),
+        ]),
+        section("👑 CAPTAIN INFO", [
+            ("Name", val(captain, "nickname")), ("UID", val(captain, "accountId")),
+            ("Region", val(captain, "region")), ("Level", val(captain, "level")),
+            ("Likes", val(captain, "liked")), ("BR Rank", val(captain, "rank")),
+            ("BR Points", val(captain, "rankingPoints")), ("CS Rank", val(captain, "csRank")),
+        ]),
+        section("🐾 PET INFO", [
+            ("Pet ID", val(pet, "id")), ("Pet Name", val(pet, "name")),
+            ("Level", val(pet, "level")), ("EXP", val(pet, "exp")),
+            ("Skin ID", val(pet, "skinId")),
+        ]),
+        section("💬 SOCIAL INFO", [
+            ("Signature", val(social, "signature")), ("Language", val(social, "language")),
+            ("Social Style", val(social, "socialStyle")),
+        ]),
+        section("💎 DIAMOND & CREDIT INFO", [
+            ("Diamond Cost", val(diamond, "diamondCost")),
+            ("Credit Score", val(credit, "creditScore")),
+        ]),
+    ]
+    return messages
 
 
 def format_check_result(data):
@@ -2017,7 +2081,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🔍  P L A Y E R  &  G U I L D  A P I S
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
-[FF6B6B]/info <uid>        [1ABC9C]Player profile + guild info
+[FF6B6B]/info <uid>        [1ABC9C]Full player profile (multi-part)
 [6A89CC]/status <uid>      [F8C291]Live player status
 [EB2F06]/check <uid>       [38ADA9]Check Garena ban status
 [FF4500]/ban <uid>         [FFFFFF]Check ban status API\n[FF8C00]/newinfo <uid>     [FFFFFF]New player info API
@@ -2515,11 +2579,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         try:
                             ok, data = await get_player_info(parts[1])
                             if ok:
-                                m1, m2, m3 = format_player_info(data)
-                                for m in (m1, m2, m3):
-                                    P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                                    await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                                    await asyncio.sleep(0.5)
+                                info_messages = format_player_info(data)
+                                for index, message in enumerate(info_messages):
+                                    P = await SEndMsG(XX, message, uid, chat_id, key, iv)
+                                    if P:
+                                        await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                                    if index < len(info_messages) - 1:
+                                        await asyncio.sleep(2)
                             else:
                                 await safe_send_message(XX, f"[B][C][FF0000]❌ {data}", uid, chat_id, key, iv)
                         except Exception as e:
