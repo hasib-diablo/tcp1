@@ -2144,7 +2144,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [EB2F06]/check <uid>       [38ADA9]Check Garena ban status
 [FF4500]/ban <uid>         [FFFFFF]Check ban status API\n[FF8C00]/newinfo <uid>     [FFFFFF]New player info API
 [4A69BD]/guild <id> [region] [F6B93B]Guild information API
-[A65EEA]/lv <uid>          [20BF6B]Player level / EXP API
+[A65EEA]/lvl <uid>         [20BF6B]Player level / EXP API
 [FF9F43]/region <uid>      [1ABC9C]Player region API
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🌐  S O C I A L  &  U T I L I T Y  A P I S
@@ -2671,7 +2671,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     else:
                         await safe_send_message(XX, "[B][C][FF0000]Usage: /guild <guild_id> [region]", uid, chat_id, key, iv)
 
-                elif inPuTMsG.strip().startswith('/lv '):
+                elif inPuTMsG.strip().startswith(('/lv ', '/lvl ')):
                     parts = inPuTMsG.strip().split()
                     if len(parts) >= 2 and parts[1].isdigit():
                         try:
