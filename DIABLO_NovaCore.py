@@ -1228,6 +1228,52 @@ async def get_region_info_api(player_uid):
     )
 
 
+async def get_player_ban_status_api(player_uid):
+    ok, data = await _diablo_api_json("https://duranto-ban-check.vercel.app/bancheck", {"uid": player_uid})
+    if not ok:
+        return False, data
+    return True, (
+        f"[B][C][FFD700]PLAYER BAN STATUS\\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{data.get('nickname', 'Unknown')}\\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{data.get('region', 'Unknown')}\\n"
+        f"[B][C][00D1FF]Status: [FFFFFF]{data.get('ban_status', 'Unknown')}\\n"
+        f"[B][C][00D1FF]Ban period: [FFFFFF]{data.get('ban_period', 'N/A')}"
+    )
+
+
+async def get_new_player_info_api(player_uid):
+    api_key = os.getenv("DIABLO_API_KEY", "").strip()
+    api_server = os.getenv("DIABLO_API_SERVER", "BD").strip()
+    if not api_key:
+        return False, "DIABLO_API_KEY is not configured in the hosting environment"
+    ok, data = await _diablo_api_json(
+        "https://like2.vercel.app/player-info",
+        {"uid": player_uid, "server": api_server, "key": api_key}
+    )
+    if not ok:
+        return False, data
+    if "basicInfo" not in data:
+        return False, data.get("error", "Invalid UID or player data not found")
+    basic = data.get("basicInfo") or {}
+    return True, (
+        f"[B][C][FFD700]PLAYER INFO (NEW API)\\n"
+        f"[B][C][00D1FF]Name: [FFFFFF]{basic.get('nickname', basic.get('name', 'Unknown'))}\\n"
+        f"[B][C][00D1FF]UID: [FFFFFF]{player_uid}\\n"
+        f"[B][C][00D1FF]Level: [FFFFFF]{basic.get('level', 'N/A')}\\n"
+        f"[B][C][00D1FF]Region: [FFFFFF]{basic.get('region', api_server)}"
+    )
+
+
+async def talk_with_ai_api(question):
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.get("https://apiiiiiii.vercel.app/api/ask", params={"prompt": question}) as response:
+            if response.status != 200:
+                return False, f"API HTTP {response.status}"
+            return True, (await response.text()).strip()[:3500]
+
+
 async def get_social_info_api(kind, username):
     import urllib.parse
     if kind == "ig":
@@ -1960,7 +2006,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
 [FF6B6B]/info <uid>        [1ABC9C]Player profile + guild info
 [6A89CC]/status <uid>      [F8C291]Live player status
-[EB2F06]/check <uid>       [38ADA9]Check ban status
+[EB2F06]/check <uid>       [38ADA9]Check Garena ban status\n[FF4500]/ban <uid>         [FFFFFF]Check ban status API\n[FF8C00]/newinfo <uid>     [FFFFFF]New player info API
 [4A69BD]/guild <id> [region] [F6B93B]Guild information API
 [A65EEA]/lv <uid>          [20BF6B]Player level / EXP API
 [FF9F43]/region <uid>      [1ABC9C]Player region API
@@ -1970,7 +2016,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FF6F00]/ig <username>     [00CEC9]Instagram profile info
 [6F1E51]/tt <username>     [54A0FF]TikTok profile info
 [FF9F43]/yt <channel>      [1ABC9C]YouTube channel info
-[A65EEA]/ai <question>     [20BF6B]Ask AI
+[A65EEA]/ai <question>     [20BF6B]Ask AI (DIABLO API)
 [2C2C54]/mth <expression>  [E55039]Math calculator
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🛡️  A D M I N  &  C O N T R O L
@@ -2525,6 +2571,28 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         except Exception as api_error:
                             await safe_send_message(XX, f"[B][C][FF0000]{command.upper()} API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
 
+                elif inPuTMsG.strip().startswith('/ban '):
+                    parts = inPuTMsG.strip().split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        try:
+                            ok, result_text = await get_player_ban_status_api(parts[1])
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Ban API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
+                    else:
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /ban <uid>", uid, chat_id, key, iv)
+
+                elif inPuTMsG.strip().startswith('/newinfo '):
+                    parts = inPuTMsG.strip().split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        try:
+                            ok, result_text = await get_new_player_info_api(parts[1])
+                            await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
+                        except Exception as api_error:
+                            await safe_send_message(XX, f"[B][C][FF0000]Player API error: {str(api_error)[:100]}", uid, chat_id, key, iv)
+                    else:
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /newinfo <uid>", uid, chat_id, key, iv)
+
                 elif inPuTMsG.strip().startswith('/status'):
                     parts = inPuTMsG.strip().split()
                     if len(parts) < 2 or not parts[1].isdigit():
@@ -2568,13 +2636,10 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     if question:
                         await safe_send_message(XX, f"[B][C][FFFFFF]🤖 এআই ভাবছে...", uid, chat_id, key, iv)
                         try:
-                            async with aiohttp.ClientSession() as session:
-                                async with session.get(f"https://9x-ai.vercel.app/ask?key=SUMON9X&message={question}", timeout=aiohttp.ClientTimeout(total=15)) as r:
-                                    if r.status == 200:
-                                        answer = (await r.text()).strip()
-                                        msg = f"[B][C][FFFFFF]🤖 এআই উত্তর:\n\n[FFFFFF]{answer}"
-                                    else: msg = f"[B][C][FF0000]❌ এআই ত্রুটি: {r.status}"
-                        except Exception as e: msg = f"[B][C][FF0000]❌ ত্রুটি: {e}"
+                            ai_ok, answer = await talk_with_ai_api(question)
+                            msg = f"[B][C][FFFFFF]🤖 এআই উত্তর:\\n\\n[FFFFFF]{answer}" if ai_ok else f"[B][C][FF0000]❌ এআই ত্রুটি: {answer}"
+                        except Exception as e:
+                            msg = f"[B][C][FF0000]❌ ত্রুটি: {e}"
                         P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
