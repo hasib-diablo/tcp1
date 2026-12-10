@@ -1270,6 +1270,28 @@ async def _diablo_api_json(url, params=None):
                 return False, "API returned invalid JSON"
 
 
+async def get_freefire_dare_api():
+    """Fetch a Free Fire dare and return only dare, penalty, and difficulty."""
+    ok, data = await _diablo_api_json("https://diablo-dare-api1.vercel.app/dare")
+    if not ok:
+        return False, f"Dare API error: {data}"
+    if not isinstance(data, dict) or data.get("status") != "success":
+        return False, "The dare service did not return a valid dare."
+
+    dare = str(data.get("dare") or "").strip()
+    penalty = str(data.get("penalty") or "").strip()
+    difficulty = str(data.get("difficulty") or "").strip()
+    if not dare or not penalty or not difficulty:
+        return False, "The API response is missing dare, penalty, or difficulty."
+
+    return True, (
+        f"[B][C][FFFFFF]FREE FIRE DARE\\n\\n"
+        f"Dare: {dare}\\n"
+        f"Penalty: {penalty}\\n"
+        f"Difficulty: {difficulty}"
+    )
+
+
 async def get_joke_api(language="en"):
     """Fetch a two-part joke and return only its setup and punchline."""
     language = str(language or "en").strip().lower()
@@ -2635,9 +2657,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     except Exception as joke_error:
                         await safe_send_message(XX, f"[B][C][FF0000]Joke API error: {str(joke_error)[:100]}", uid, chat_id, key, iv)
 
-                elif inPuTMsG.strip() == '/dare':
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 DARE 🎲\n\n{random.choice(['🔥 Keep your eyes closed for 5 minutes!', '😂 Keep laughing for the next 10 minutes!', '🐔 Cluck like a chicken!'])}", uid, chat_id, key, iv)
-                    await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                elif inPuTMsG.strip().lower() == '/dare':
+                    await safe_send_message(XX, "Fetching Free Fire dare...", uid, chat_id, key, iv)
+                    try:
+                        dare_ok, dare_text = await get_freefire_dare_api()
+                        await safe_send_message(XX, dare_text if dare_ok else f"[B][C][FF0000]{dare_text}", uid, chat_id, key, iv)
+                    except Exception as dare_error:
+                        await safe_send_message(XX, f"[B][C][FF0000]Dare API error: {str(dare_error)[:100]}", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/truth':
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 TRUTH 🤔\n\n{random.choice(['💕 Who do you love the most?', '🤫 What is your biggest secret?', '💔 Who is your crush?'])}", uid, chat_id, key, iv)
