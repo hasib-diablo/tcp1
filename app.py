@@ -229,7 +229,7 @@ def player_info():
     if signature:
         lines.extend(["", "DESCRIPTION", signature])
 
-    return "\\n".join(lines), 200, {"Content-Type": "text/plain; charset=utf-8"}
+    return "\n".join(lines), 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.post("/api/admin")
