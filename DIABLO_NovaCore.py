@@ -1266,12 +1266,18 @@ async def get_new_player_info_api(player_uid):
 
 
 async def talk_with_ai_api(question):
-    timeout = aiohttp.ClientTimeout(total=15)
+    timeout = aiohttp.ClientTimeout(total=20)
+    url = "https://apiiiii-pi.vercel.app/ask"
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.get("https://apiiiiiii.vercel.app/api/ask", params={"prompt": question}) as response:
+        async with session.get(url, params={"key": "hasib", "ask": question}) as response:
             if response.status != 200:
                 return False, f"API HTTP {response.status}"
-            return True, (await response.text()).strip()[:3500]
+            try:
+                data = await response.json(content_type=None)
+                answer = data.get("answer") if isinstance(data, dict) else None
+                return (True, str(answer)[:3500]) if answer else (False, "API response-এ answer পাওয়া যায়নি")
+            except Exception:
+                return False, (await response.text()).strip()[:1000]
 
 
 async def get_social_info_api(kind, username):
@@ -2567,6 +2573,8 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         await safe_send_message(XX, f"[B][C][FF0000]Usage: /{command} <username/channel>", uid, chat_id, key, iv)
                     else:
                         try:
+                            if command == "yt":
+                                await safe_send_message(XX, f"[B][C][00D1FF]⏳ Fetching YouTube info for {parts[1].strip()}...", uid, chat_id, key, iv)
                             ok, result_text = await get_social_info_api(command, parts[1].strip())
                             await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
                         except Exception as api_error:
