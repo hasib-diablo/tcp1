@@ -2133,25 +2133,14 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         except Exception as help_error:
                             print(f"DIABLO help send error: {help_error}")
 
-                elif inPuTMsG.strip() == "/admin":
-                    msg = f"""[b][c]{get_random_color()} ═══ DIABLO BOT ═══
-
-[b][c][FFFFFF]🎯 AVAILABLE BOTS:
-[b][c][FFFFFF]✅ Tomb Bots
-[b][c][FFFFFF]✅ Glory Bots
-[b][c][FFFFFF]✅ Friend Bots
-[b][c][FFFFFF]✅ Clan Bots
-[b][c][FFFFFF]✅ TCP Online Bots
-
-[b][c][FFFFFF]💎 DEVELOPER: DIABLO
-[b][c][FFFFFF]👤 OWNER: HASIB
-[b][c][FFFFFF]✈️ TELEGRAM CONTACT: @HASIB_CODEX
-[b][c][FFFFFF]📢 TELEGRAM CHANNEL: @diablo_apis
-[b][c][FFFFFF]🔗 CHANNEL LINK: https://t.me/diablo_apis
-
-[b][c]{get_random_color()} CONTACT US FOR SUPPORT AND PURCHASE!"""
+                elif inPuTMsG.strip().lower() in ("/admin", "/addmin"):
+                    msg = """[b][c][FFFFFF]DEVELOPER: DIABLO
+[b][c][FFFFFF]OWNER: HASIB
+[b][c][FFFFFF]TELEGRAM: @HASIB_CODEX
+[b][c][FFFFFF]CHANNEL: https://t.me/diablo_apis"""
                     P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
-                    await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                    if P:
+                        await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
                 elif inPuTMsG.strip() == '/on':
                     if str(uid) != admin_uid:
