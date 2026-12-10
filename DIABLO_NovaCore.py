@@ -1220,7 +1220,13 @@ def format_player_info(data):
 
     messages = []
     known_keys = set(section_names)
-    ordered_sections = [(key, data.get(key)) for key in section_names if key in data]
+    # Send the main player card first, then the clan card, followed by other useful sections.
+    priority_keys = ("basicInfo", "clanBasicInfo")
+    ordered_sections = [(key, data.get(key)) for key in priority_keys if key in data]
+    ordered_sections.extend(
+        (key, data.get(key)) for key in section_names
+        if key in data and key not in priority_keys
+    )
     ordered_sections.extend((key, value) for key, value in data.items() if key not in known_keys)
 
     for key, section_data in ordered_sections:
@@ -2648,7 +2654,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                         print(f"[INFO] Could not send message {index + 1}/{len(info_messages)} for UID {target_uid}")
                                         break
                                     if index < len(info_messages) - 1:
-                                        await asyncio.sleep(0.8)
+                                        await asyncio.sleep(1.2)
                         except asyncio.TimeoutError:
                             await safe_send_message(XX, "[B][C][FF0000]INFO ERROR: Request timed out. Try again later.", uid, chat_id, key, iv)
                         except Exception as e:
