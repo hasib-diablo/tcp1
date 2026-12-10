@@ -1182,7 +1182,6 @@ def format_player_info(data):
         "captainBasicInfo": "CAPTAIN INFO",
         "petInfo": "PET INFO",
         "socialInfo": "SOCIAL INFO",
-        "diamondCostRes": "DIAMOND INFO",
         "creditScoreInfo": "CREDIT INFO",
     }
     # These are internal flags / build metadata, not useful player information.
@@ -1193,6 +1192,7 @@ def format_player_info(data):
         "socialhighlightswithbasicinfo",
         "ismarkedstar",
         "dev",
+        "diamondcostres",
     }
 
     def clean_label(value):
@@ -1227,7 +1227,10 @@ def format_player_info(data):
         (key, data.get(key)) for key in section_names
         if key in data and key not in priority_keys
     )
-    ordered_sections.extend((key, value) for key, value in data.items() if key not in known_keys)
+    ordered_sections.extend(
+        (key, value) for key, value in data.items()
+        if key not in known_keys and not is_ignored(key)
+    )
 
     for key, section_data in ordered_sections:
         title = section_names.get(key, clean_label(key).upper())
@@ -2641,7 +2644,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     parts = inPuTMsG.strip().split()
                     if len(parts) == 2 and parts[1].isdigit():
                         target_uid = parts[1]
-                        await safe_send_message(XX, f"[B][C][00D1FF]Fetching player info for UID {target_uid}...", uid, chat_id, key, iv)
+                        await safe_send_message(XX, f"[B][C][FFFFFF]Fetching player info for UID {target_uid}...", uid, chat_id, key, iv)
                         try:
                             ok, data = await asyncio.wait_for(get_player_info(target_uid), timeout=14)
                             if not ok:
