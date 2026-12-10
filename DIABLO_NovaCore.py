@@ -2127,10 +2127,12 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [b][c][FFFFFF]✅ TCP Online Bots
 
 [b][c][FFFFFF]💎 DEVELOPER: DIABLO
-[b][c][FFFFFF]✈️ TELEGRAM: @DIABLO
-[b][c][FFFFFF]🔗 LINK: https://t.me/pkstorebd_pro
+[b][c][FFFFFF]👤 OWNER: HASIB
+[b][c][FFFFFF]✈️ TELEGRAM CONTACT: @HASIB_CODEX
+[b][c][FFFFFF]📢 TELEGRAM CHANNEL: @diablo_apis
+[b][c][FFFFFF]🔗 CHANNEL LINK: https://t.me/diablo_apis
 
-[b][c]{get_random_color()} CONTACT US TO PURCHASE!"""
+[b][c]{get_random_color()} CONTACT US FOR SUPPORT AND PURCHASE!"""
                     P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
