@@ -1270,6 +1270,30 @@ async def _diablo_api_json(url, params=None):
                 return False, "API returned invalid JSON"
 
 
+async def get_joke_api(language="en"):
+    """Fetch a two-part joke and return only its setup and punchline."""
+    language = str(language or "en").strip().lower()
+    if language not in ("en", "bn", "hi"):
+        return False, "Unsupported language. Use en, bn, or hi."
+
+    ok, data = await _diablo_api_json(
+        "https://joke-hazel.vercel.app/api/joke",
+        {"lang": language}
+    )
+    if not ok:
+        return False, f"Joke API error: {data}"
+    if not isinstance(data, dict) or data.get("status") != "success":
+        return False, "The joke service did not return a valid joke."
+
+    joke = data.get("joke") or {}
+    setup = str(joke.get("setup") or "").strip()
+    punchline = str(joke.get("punchline") or "").strip()
+    if not setup or not punchline:
+        return False, "The API did not return both the setup and punchline."
+
+    return True, f"[B][C][FFFFFF]JOKE\\n\\nSetup: {setup}\\nPunchline: {punchline}"
+
+
 async def get_math_result_api(expression):
     """Solve an expression using the DIABLO Math Solver API."""
     ok, data = await _diablo_api_json(
@@ -2595,10 +2619,21 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     except Exception as e:
                         print(f"Sad error: {e}")
 
-                elif inPuTMsG.strip() == '/joke':
-                    jokes = ["Teacher: Why didn't you do your homework?\nStudent: Sir, the power went out.\nTeacher: Why didn't you do it during the day?\nStudent: I feel sleepy during the day.\n🤣", "Wife: Honey, tell me something.\nHusband: Yes, go ahead.\nWife: Am I prettier, or is your mother?\nHusband: You are both beautiful.\n😂"]
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]😂 JOKES 😂\n\n{random.choice(jokes)}", uid, chat_id, key, iv)
-                    await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                elif inPuTMsG.strip().lower().startswith('/joke'):
+                    parts = inPuTMsG.strip().lower().split(maxsplit=1)
+                    language = "en"
+                    if len(parts) > 1:
+                        requested = parts[1].strip()
+                        if requested.startswith("language,"):
+                            language = requested.split(",", 1)[1].strip()
+                        else:
+                            language = requested
+                    await safe_send_message(XX, "Fetching joke...", uid, chat_id, key, iv)
+                    try:
+                        joke_ok, joke_text = await get_joke_api(language)
+                        await safe_send_message(XX, joke_text if joke_ok else f"[B][C][FF0000]{joke_text}", uid, chat_id, key, iv)
+                    except Exception as joke_error:
+                        await safe_send_message(XX, f"[B][C][FF0000]Joke API error: {str(joke_error)[:100]}", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip() == '/dare':
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🎲 DARE 🎲\n\n{random.choice(['🔥 Keep your eyes closed for 5 minutes!', '😂 Keep laughing for the next 10 minutes!', '🐔 Cluck like a chicken!'])}", uid, chat_id, key, iv)
