@@ -79,6 +79,45 @@
         ::-webkit-scrollbar-track { background: #0d0d0d; }
         ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--neon-purple); }
+    
+        /* Responsive dashboard: phone-first sizing and no sideways page overflow */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+        body { min-width: 320px; }
+        img, canvas, video, iframe { max-width: 100%; }
+        button, input, select, textarea { max-width: 100%; }
+        main { width: 100%; }
+        @media (max-width: 640px) {
+            body { font-size: 14px; }
+            header { padding: 12px !important; gap: 8px; }
+            header h1 { font-size: 16px !important; }
+            header > div:last-child { padding: 7px 9px !important; font-size: 9px !important; }
+            main { padding: 10px !important; }
+            #page-control, #page-accounts, #page-friends, #page-clan, #page-credit { width: 100%; min-width: 0; }
+            .card-bg { padding: 12px !important; margin-bottom: 10px; }
+            .grid { grid-template-columns: minmax(0, 1fr) !important; }
+            .grid.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+            .flex { min-width: 0; }
+            input, select, textarea { width: 100%; min-width: 0; font-size: 16px !important; }
+            button, .btn-op { min-height: 42px; }
+            .btn-op { padding: 12px 8px; font-size: 11px; }
+            .console-box { height: 240px; max-height: 38vh; padding: 10px; font-size: 10px; overflow-wrap: anywhere; }
+            .sidebar { width: min(84vw, 310px); max-width: 310px; }
+            #toast { width: calc(100% - 28px); max-width: 420px; text-align: center; padding: 10px 14px; }
+            .overflow-x-auto { max-width: 100%; overflow-x: auto; }
+            pre, code { overflow-wrap: anywhere; }
+        }
+        @media (max-width: 380px) {
+            header h1 { font-size: 14px !important; }
+            main { padding: 8px !important; }
+            .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr) !important; }
+            .btn-op { font-size: 10px; letter-spacing: .4px; }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            .sidebar { overflow-y: auto; }
+            .console-box { height: 180px; }
+        }
+
     </style>
 </head>
 <body>
