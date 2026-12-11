@@ -996,9 +996,14 @@ async def msg_spam_loop(message_text, times, chat_id, key, iv, region):
                 await SEndPacKeT(whisper_writer, online_writer, 'ChaT', msg_packet)
                 count += 1
                 await asyncio.sleep(0.1)
+            else:
+                # Avoid a tight CPU loop if packet creation or the chat connection fails.
+                await asyncio.sleep(0.5)
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
             print(f"Msg error: {e}")
-            break
+            await asyncio.sleep(0.5)
     return count
 
 
