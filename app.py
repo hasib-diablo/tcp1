@@ -59,7 +59,7 @@ def _vplink_short_url(destination_url):
             raise RuntimeError(str(payload.get("message") or payload.get("error") or "VPlink API failed")[:180])
         body = str(payload.get("shortenedUrl") or payload.get("short_url") or payload.get("shortUrl")
                    or payload.get("shortened_url") or payload.get("url") or "")
-    match = re.search(r"https?://vplink\\.in/[A-Za-z0-9_-]+", body, re.I)
+    match = re.search(r"https?://vplink\.in/[A-Za-z0-9_-]+", body, re.I)
     if not match:
         raise RuntimeError("VPlink did not return a valid short URL: " + _safe_upstream_preview(body)[:150])
     short_url = match.group(0).rstrip(".,;)")
@@ -686,7 +686,7 @@ def _normalize_coupon_input(value):
     if re.match(r"^https?://", candidate, re.I):
         candidate = re.sub(r"^https?://", "", candidate, flags=re.I)
     candidate = candidate.rstrip("/")
-    domain = re.fullmatch(r"([A-Z0-9_-]{4,64})\\.com", candidate, re.I)
+    domain = re.fullmatch(r"([A-Z0-9_-]{4,64})\.com", candidate, re.I)
     if domain:
         return domain.group(1).upper()
     if "://" in candidate or "/" in candidate or "." in candidate:
