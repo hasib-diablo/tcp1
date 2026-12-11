@@ -35,6 +35,16 @@ CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
 VPLINK_API_KEY = os.environ.get("VPLINK_API_KEY", "").strip()
 VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/st"
 
+def _safe_upstream_preview(value):
+    """Keep useful upstream diagnostics without leaking configured credentials."""
+    preview = str(value or "")[:500]
+    for secret in (VPLINK_API_KEY, CREDIT_SHARED_SECRET):
+        if secret:
+            preview = preview.replace(secret, "[REDACTED]")
+    return preview
+
+
+
 user_sessions = {}
 process_lock = threading.RLock()
 
@@ -235,8 +245,14 @@ def create_credit_link():
             payload = response.json()
         except ValueError:
             payload = {}
-        if not response.ok or not payload.get("ok") or not payload.get("url"):
-            return jsonify(status="error", message=payload.get("error", "Could not create a claim ID.")), 502
+        if not response.ok or not isinstance(payload, dict) or not payload.get("ok") or not payload.get("url"):
+            app.logger.warning(
+                "Credit claim API rejected request: status=%s content_type=%s body=%s",
+                response.status_code,
+                response.headers.get("Content-Type", ""),
+                _safe_upstream_preview(response.text),
+            )
+            return jsonify(status="error", message="Could not create a claim ID. Check the Railway logs."), 502
 
         # VPLINK QuickLink: https://vplink.in/st?api=TOKEN&url=ENCODED_DESTINATION
         short_response = requests.get(
@@ -246,7 +262,14 @@ def create_credit_link():
             allow_redirects=False,
         )
         if not short_response.ok:
-            return jsonify(status="error", message="VPLINK could not create the short link."), 502
+            app.logger.warning(
+                "VPLINK QuickLink rejected request: status=%s content_type=%s location=%s body=%s",
+                short_response.status_code,
+                short_response.headers.get("Content-Type", ""),
+                _safe_upstream_preview(short_response.headers.get("Location", "")),
+                _safe_upstream_preview(short_response.text),
+            )
+            return jsonify(status="error", message="VPLINK rejected the request. Check the Railway logs."), 502
 
         short_url = ""
         try:
@@ -255,16 +278,33 @@ def create_credit_link():
                 short_url = (
                     short_payload.get("shortenedUrl")
                     or short_payload.get("short_url")
+                    or short_payload.get("shortUrl")
                     or short_payload.get("url")
                     or ""
                 )
+                if isinstance(short_payload.get("data"), dict):
+                    short_url = (
+                        short_url
+                        or short_payload["data"].get("shortenedUrl")
+                        or short_payload["data"].get("short_url")
+                        or short_payload["data"].get("shortUrl")
+                        or short_payload["data"].get("url")
+                        or ""
+                    )
         except ValueError:
             short_url = short_response.text.strip().strip('"')
 
         if not short_url and short_response.is_redirect:
             short_url = short_response.headers.get("Location", "")
-        if not short_url.startswith(("https://", "http://")):
-            return jsonify(status="error", message="VPLINK response did not contain a valid short URL."), 502
+        if not isinstance(short_url, str) or not short_url.strip().startswith(("https://", "http://")):
+            app.logger.warning(
+                "VPLINK returned no usable short URL: status=%s content_type=%s body=%s",
+                short_response.status_code,
+                short_response.headers.get("Content-Type", ""),
+                _safe_upstream_preview(short_response.text),
+            )
+            return jsonify(status="error", message="VPLINK response did not contain a valid short URL. Check the Railway logs."), 502
+        short_url = short_url.strip()
 
         return jsonify(status="success", url=short_url, claimId=payload.get("claimId"))
     except (requests.RequestException, ValueError, TypeError) as exc:
