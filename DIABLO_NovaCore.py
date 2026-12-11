@@ -2325,12 +2325,6 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
                         """[b][c][A78BFA]🛡️  A D M I N  &  C O N T R O L
 [A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/admin             [A78BFA]Admin / contact information
-[A78BFA]/on                [A78BFA]Enable bot (admin only)
-[A78BFA]/off               [A78BFA]Disable bot (admin only)
-[A78BFA]/add <uid>         [A78BFA]Send friend request (admin only)
-[A78BFA]/remove <uid>      [A78BFA]Remove friend (admin only)
-[A78BFA]Use /help to display this command guide.
 [A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]"""
                     ]
                     for page_text in help_pages:
