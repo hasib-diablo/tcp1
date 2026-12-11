@@ -104,6 +104,16 @@ def _vplink_short_url(destination_url):
         if not result.ok:
             raise RuntimeError(f"VPLINK form submission returned HTTP {result.status_code}")
 
+        # Keep the exact post-submit response shape in Railway logs so the
+        # next parser change is based on VPLINK's real response, not guesses.
+        app.logger.warning(
+            "VPLINK form response diagnostic: status=%s content_type=%s location=%s body=%s",
+            result.status_code,
+            result.headers.get("Content-Type", ""),
+            _safe_upstream_preview(result.headers.get("Location", "")),
+            _safe_upstream_preview(result.text),
+        )
+
         try:
             data = result.json()
             if isinstance(data, dict):
