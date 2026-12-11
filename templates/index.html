@@ -133,6 +133,7 @@
             <div onclick="showPage('accounts')" class="p-4 rounded-xl text-gray-400 cursor-pointer hover:bg-white/5" id="m-accounts">👥 Accounts</div>
             <div onclick="showPage('friends')" class="p-4 rounded-xl text-gray-400 cursor-pointer hover:bg-white/5" id="m-friends">👤 Friends</div>
             <div onclick="showPage('clan')" class="p-4 rounded-xl text-gray-400 cursor-pointer hover:bg-white/5" id="m-clan">🛡️ Clan Search</div>
+            <div onclick="showPage('credit')" class="p-4 rounded-xl text-gray-400 cursor-pointer hover:bg-white/5" id="m-credit">🎁 GET CREDIT</div>
             <div onclick="showPage('admin')" class="p-4 rounded-xl text-gray-400 cursor-pointer hover:bg-white/5" id="m-admin">🛠️ Admin Panel</div>
         </nav>
     </div>
@@ -182,6 +183,16 @@
                     <button onclick="msg('AUTO SCROLL ENABLED')" class="btn-op btn-util">↕ Scroll</button>
                 </div>
                 <div id="logs" class="console-box">Console Initialized...</div>
+            </div>
+        </div>
+
+        <div id="page-credit" class="hidden space-y-4">
+            <div class="card-bg p-6 border-t-2 border-violet-500">
+                <h3 class="text-purple-300 font-bold mb-3 uppercase text-xs tracking-widest">🎁 One-Time Credit Claim</h3>
+                <p class="text-sm text-gray-300 leading-6 mb-4">Generate a fresh, private claim ID. Every click creates a new ID; previously issued IDs are never assigned to another user.</p>
+                <button id="get-credit-btn" onclick="getCreditLink()" class="btn-op bg-purple-700 text-white hover:bg-purple-600">GET CREDIT</button>
+                <p id="credit-status" class="text-xs text-purple-200/70 mt-3" aria-live="polite"></p>
+                <p class="text-[11px] text-gray-500 mt-3">A page visit is not proof of task completion. Credits require an eligible provider's verified server callback.</p>
             </div>
         </div>
 
@@ -279,7 +290,7 @@
         }
 
         function showPage(p) {
-            ['control', 'accounts', 'friends', 'clan', 'admin'].forEach(pg => {
+            ['control', 'accounts', 'friends', 'clan', 'credit', 'admin'].forEach(pg => {
                 const page = document.getElementById('page-'+pg);
                 if(page) page.classList.add('hidden');
                 const menu = document.getElementById('m-'+pg);
@@ -291,6 +302,23 @@
             if(activeMenu) activeMenu.classList.add('active-tab');
             document.getElementById('page-title').innerText = '⚡ ' + p.toUpperCase();
             if(window.innerWidth < 1024) toggleMenu();
+        }
+
+        async function getCreditLink() {
+            const button = document.getElementById("get-credit-btn");
+            const status = document.getElementById("credit-status");
+            button.disabled = true;
+            status.textContent = "Generating a new unique ID…";
+            try {
+                const response = await fetch("/api/credit-link", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+                const data = await response.json();
+                if (!response.ok || data.status !== "success" || !data.url) throw new Error(data.message || "Could not generate ID.");
+                status.textContent = "New ID created. Opening your claim page…";
+                window.location.assign(data.url);
+            } catch (error) {
+                status.textContent = error.message || "Credit service unavailable.";
+                button.disabled = false;
+            }
         }
 
         function tabFriend(type) {
