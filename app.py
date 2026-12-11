@@ -30,6 +30,8 @@ ADMIN_PASSKEY = os.environ.get("ADMIN_PASSKEY", "")
 GUILD_API_BASE = os.environ.get(
     "GUILD_API_BASE", "https://danger-guild-management.vercel.app"
 ).rstrip("/")
+CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
+CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
 
 user_sessions = {}
 process_lock = threading.RLock()
@@ -210,6 +212,27 @@ def admin_page():
 @app.get("/api/health")
 def health():
     return jsonify(status="ok")
+
+
+@app.post("/api/credit-link")
+@api_login_required
+def create_credit_link():
+    """Create a fresh, globally unique claim ID for the signed-in TCP account."""
+    if not CREDIT_SHARED_SECRET:
+        return jsonify(status="error", message="Credit link is not configured on the server."), 503
+    try:
+        response = requests.post(
+            CREDIT_SITE_URL + "/api/claim/create",
+            json={"tcpUserId": int(session["user_id"])},
+            headers={"X-TCP-Credit-Secret": CREDIT_SHARED_SECRET},
+            timeout=15,
+        )
+        payload = response.json()
+        if not response.ok or not payload.get("ok") or not payload.get("url"):
+            return jsonify(status="error", message=payload.get("error", "Could not create a claim ID.")), 502
+        return jsonify(status="success", url=payload["url"], claimId=payload.get("claimId"))
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        return jsonify(status="error", message=f"Credit service unavailable: {exc}"), 502
 
 
 @app.get("/api/proxy_guild")
