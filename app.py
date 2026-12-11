@@ -1118,17 +1118,17 @@ def control_bot():
         if not uid.isdigit():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
-        # Every console start/restart costs one credit. Enforce this on the server.
+        # Each successful console start/restart costs 4 credits.
         user_id = session.get("user_id")
         with get_db() as conn:
             debit = conn.execute(
-                "UPDATE users SET credits = credits - 1 WHERE id = ? AND credits >= 1",
+                "UPDATE users SET credits = credits - 4 WHERE id = ? AND credits >= 4",
                 (user_id,),
             )
             if debit.rowcount != 1:
                 row = conn.execute("SELECT credits FROM users WHERE id = ?", (user_id,)).fetchone()
                 balance = int(row["credits"] or 0) if row else 0
-                return jsonify(status="error", message=f"Not enough credits. 1 credit is required to run the console. Balance: {balance}.", credits=balance), 402
+                return jsonify(status="error", message=f"Not enough credits. 4 credits are required to run the console for up to 2 hours. Balance: {balance}.", credits=balance), 402
 
         if action == "restart" and running:
             old_proc = current["proc"]
@@ -1160,11 +1160,12 @@ def control_bot():
             )
         except OSError as exc:
             with get_db() as conn:
-                conn.execute("UPDATE users SET credits = credits + 1 WHERE id = ?", (user_id,))
+                conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
             return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded."), 500
 
         expires_at = time.time() + 7200
-        user_sessions[name] = {"proc": proc, "started_at": time.time(), "expires_at": expires_at}
+        started_at = time.time()
+        user_sessions[name] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id}
         threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
 
         def stop_after_two_hours(process, session_name, deadline):
@@ -1186,7 +1187,22 @@ def control_bot():
 
         threading.Thread(target=stop_after_two_hours, args=(proc, name, expires_at), daemon=True).start()
         message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
-        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, credits_spent=1)
+        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=4)
+
+    
+@app.get("/api/control/status")
+@api_login_required
+def control_status():
+    name = str(request.args.get("name") or "default").strip()
+    current = user_sessions.get(name)
+    if not current or current.get("user_id") != session.get("user_id") or current["proc"].poll() is not None:
+        return jsonify(status="success", running=False)
+    now = time.time()
+    return jsonify(status="success", running=True,
+        started_at=current.get("started_at", now),
+        expires_at=current.get("expires_at", now + 7200),
+        elapsed_sec=max(0, int(now - current.get("started_at", now))),
+        rem_sec=max(0, int(current.get("expires_at", now) - now)))
 
 
 @socketio.on("connect")
