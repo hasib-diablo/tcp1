@@ -413,6 +413,26 @@ def admin_credit_management():
         _credit_activity("COUPON_CREATE", "SUCCESS", f"Coupon {code} created for {credits} credits; max uses {max_uses}.")
         return jsonify(status="success", message=f"Coupon {code} created.", code=code)
 
+    if action == "edit_coupon":
+        try:
+            coupon_id = int(data.get("coupon_id"))
+            credits = int(data.get("credits"))
+            max_uses = int(data.get("max_uses"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Enter valid coupon, credit amount and usage limit."), 400
+        if not (1 <= credits <= 100000 and 1 <= max_uses <= 100000):
+            return jsonify(status="error", message="Credits and maximum uses must be between 1 and 100000."), 400
+        with get_db() as conn:
+            coupon = conn.execute("SELECT id, code FROM coupons WHERE id=?", (coupon_id,)).fetchone()
+            if not coupon:
+                return jsonify(status="error", message="Coupon not found."), 404
+            used = conn.execute("SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?", (coupon_id,)).fetchone()["n"]
+            if max_uses < used:
+                return jsonify(status="error", message=f"Usage limit cannot be lower than the {used} completed redemption(s)."), 400
+            conn.execute("UPDATE coupons SET credits=?, max_uses=? WHERE id=?", (credits, max_uses, coupon_id))
+        _credit_activity("COUPON_EDIT", "SUCCESS", f"Coupon {coupon['code']} updated: {credits} credits; max uses {max_uses}.")
+        return jsonify(status="success", message="Coupon updated.")
+
     if action == "toggle_coupon":
         try:
             coupon_id = int(data.get("coupon_id"))
