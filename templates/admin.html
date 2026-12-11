@@ -64,6 +64,39 @@
     </header>
 
     <div id="main-ui" class="hidden main-container">
+        <section class="glass rounded-2xl p-4 overflow-y-auto" style="max-height:42vh;min-height:260px">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div><h2 class="text-purple-300 font-bold text-lg">CREDIT MANAGEMENT</h2><p class="text-[10px] text-gray-400">Users • VPLINK • Claim links • Manual credits</p></div>
+                <button onclick="loadCreditAdmin()" class="px-3 py-2 rounded-lg bg-purple-700 text-xs font-bold">↻ REFRESH</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3 text-xs">
+                <div class="bg-black/40 p-3 rounded-xl">VPLINK: <b id="vplink-state" class="text-yellow-300">Checking</b></div>
+                <div class="bg-black/40 p-3 rounded-xl">Credit API: <b id="credit-api-state" class="text-yellow-300">Checking</b></div>
+                <div class="bg-black/40 p-3 rounded-xl">Users: <b id="credit-user-count">0</b></div>
+                <div class="bg-black/40 p-3 rounded-xl">Recent Links: <b id="credit-link-count">0</b></div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-3 mb-4">
+                <div class="bg-black/40 p-3 rounded-xl">
+                    <h3 class="text-purple-300 font-bold text-sm mb-2">GENERATE USER LINK</h3>
+                    <select id="credit-target-user" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"><option value="">Select user</option></select>
+                    <button onclick="adminGenerateLink()" class="w-full p-3 rounded-lg bg-purple-700 font-bold text-xs">GENERATE CLAIM + VPLINK</button>
+                    <p id="admin-link-result" class="text-xs text-gray-400 mt-2 break-all"></p>
+                </div>
+                <div class="bg-black/40 p-3 rounded-xl">
+                    <h3 class="text-purple-300 font-bold text-sm mb-2">MANUAL CREDIT GRANT</h3>
+                    <select id="grant-target-user" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"><option value="">Select user</option></select>
+                    <input id="grant-amount" type="number" min="1" max="100000" placeholder="Credit amount" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2">
+                    <input id="grant-note" type="text" maxlength="200" placeholder="Reason / note (optional)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2">
+                    <button onclick="grantCredits()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">ADD CREDITS TO USER</button>
+                </div>
+            </div>
+            <h3 class="text-purple-300 text-sm font-bold mb-2">USER CREDIT BALANCES</h3>
+            <div class="overflow-x-auto mb-4"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">ID</th><th class="p-2">Username</th><th class="p-2">Role</th><th class="p-2">Credits</th></tr></thead><tbody id="credit-users-table"></tbody></table></div>
+            <h3 class="text-purple-300 text-sm font-bold mb-2">VPLINK / CLAIM GENERATION HISTORY</h3>
+            <div class="overflow-x-auto mb-4"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">User</th><th class="p-2">Status</th><th class="p-2">Claim ID</th><th class="p-2">VPLINK URL</th><th class="p-2">Time / Error</th></tr></thead><tbody id="credit-links-table"></tbody></table></div>
+            <h3 class="text-purple-300 text-sm font-bold mb-2">MANUAL CREDIT AUDIT</h3>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">Admin</th><th class="p-2">User</th><th class="p-2">Amount</th><th class="p-2">Note</th><th class="p-2">Time</th></tr></thead><tbody id="credit-audit-table"></tbody></table></div>
+        </section>
         <div class="file-sidebar glass rounded-2xl p-2">
             <div class="flex justify-between items-center px-2 mb-2">
                 <span class="text-[10px] font-bold text-purple-400 uppercase tracking-widest">File Explorer</span>
@@ -116,6 +149,7 @@
                 document.getElementById('auth-gate').style.display = 'none';
                 document.getElementById('main-ui').classList.remove('hidden');
                 refreshFiles();
+                loadCreditAdmin();
                 showMsg("ACCESS GRANTED");
             } catch (e) {
                 showMsg("AUTH FAILED");
@@ -201,6 +235,75 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ action: 'broadcast', message: m, passkey: currentPass })
             });
+        }
+
+        async function creditAdminRequest(payload) {
+            const res = await fetch('/api/admin/credit', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Request failed');
+            return data;
+        }
+
+        async function loadCreditAdmin() {
+            try {
+                const d = await creditAdminRequest({action:'overview'});
+                document.getElementById('vplink-state').textContent = d.vplink.configured ? 'CONFIGURED' : 'MISSING KEY';
+                document.getElementById('credit-api-state').textContent = d.credit_service.configured ? 'CONFIGURED' : 'MISSING SECRET';
+                document.getElementById('credit-user-count').textContent = d.users.length;
+                document.getElementById('credit-link-count').textContent = d.links.length;
+                const opts = '<option value="">Select user</option>' + d.users.map(u =>
+                    '<option value="' + u.id + '">#' + u.id + ' — ' + escapeHtml(u.username) + ' (' + (u.credits || 0) + ' credits)</option>'
+                ).join('');
+                document.getElementById('credit-target-user').innerHTML = opts;
+                document.getElementById('grant-target-user').innerHTML = opts;
+                document.getElementById('credit-users-table').innerHTML = d.users.map(u =>
+                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + u.id + '</td><td class="p-2">' + escapeHtml(u.username) + '</td><td class="p-2">' + escapeHtml(u.role) + '</td><td class="p-2 font-bold text-fuchsia-300">' + (u.credits || 0) + '</td></tr>'
+                ).join('');
+                document.getElementById('credit-links-table').innerHTML = d.links.map(l =>
+                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + escapeHtml(l.username || ('#'+l.tcp_user_id)) + '</td><td class="p-2">' + escapeHtml(l.status) + '</td><td class="p-2">' + escapeHtml(l.claim_id || '—') + '</td><td class="p-2">' + (l.vplink_url ? '<a class="text-fuchsia-300 underline" target="_blank" rel="noopener" href="' + safeUrl(l.vplink_url) + '">Open link</a>' : '—') + '</td><td class="p-2">' + escapeHtml(l.created_at || l.error || '—') + (l.error ? '<br><span class="text-red-300">' + escapeHtml(l.error) + '</span>' : '') + '</td></tr>'
+                ).join('') || '<tr><td colspan="5" class="p-2 text-gray-500">No link attempts yet.</td></tr>';
+                document.getElementById('credit-audit-table').innerHTML = d.audits.map(a =>
+                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + escapeHtml(a.admin_user) + '</td><td class="p-2">' + escapeHtml(a.username || ('#'+a.target_user_id)) + '</td><td class="p-2 text-fuchsia-300">+' + a.amount + '</td><td class="p-2">' + escapeHtml(a.note || '—') + '</td><td class="p-2">' + escapeHtml(a.created_at) + '</td></tr>'
+                ).join('') || '<tr><td colspan="5" class="p-2 text-gray-500">No manual grants yet.</td></tr>';
+            } catch (e) { showMsg(e.message || 'CREDIT DATA LOAD FAILED'); }
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+        function safeUrl(value) {
+            try { const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : '#'; } catch(e) { return '#'; }
+        }
+
+        async function adminGenerateLink() {
+            const user_id = document.getElementById('credit-target-user').value;
+            if (!user_id) return showMsg('SELECT A USER FIRST');
+            const out = document.getElementById('admin-link-result');
+            out.textContent = 'Generating claim and VPLINK…';
+            try {
+                const d = await creditAdminRequest({action:'generate', user_id});
+                out.innerHTML = 'Generated: <a class="underline text-fuchsia-300" target="_blank" rel="noopener" href="' + safeUrl(d.url) + '">' + escapeHtml(d.url) + '</a><br>Claim ID: ' + escapeHtml(d.claimId || '—');
+                showMsg('VPLINK GENERATED');
+                await loadCreditAdmin();
+            } catch(e) { out.textContent = e.message; showMsg('LINK GENERATION FAILED'); await loadCreditAdmin(); }
+        }
+
+        async function grantCredits() {
+            const user_id = document.getElementById('grant-target-user').value;
+            const amount = document.getElementById('grant-amount').value;
+            const note = document.getElementById('grant-note').value;
+            if (!user_id || !amount || Number(amount) < 1) return showMsg('SELECT USER AND CREDIT AMOUNT');
+            if (!confirm('Add ' + amount + ' credits to this user?')) return;
+            try {
+                const d = await creditAdminRequest({action:'grant', user_id, amount, note});
+                showMsg(d.message);
+                document.getElementById('grant-amount').value = '';
+                document.getElementById('grant-note').value = '';
+                await loadCreditAdmin();
+            } catch(e) { showMsg(e.message); }
         }
 
         socket.on('user_count', (d) => {
