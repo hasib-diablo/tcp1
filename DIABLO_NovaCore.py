@@ -2290,7 +2290,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [A78BFA]/info <uid>        [A78BFA]Full player profile (multi-part)
 [A78BFA]/status <uid>      [A78BFA]Live player status
 [A78BFA]/check <uid>       [A78BFA]Check Garena ban status
-[A78BFA]/ban <uid>         [A78BFA]Check ban status API\n[A78BFA]/newinfo <uid>     [A78BFA]New player info API
+[A78BFA]/ban <uid>         [A78BFA]Check ban status API
 [A78BFA]/guild <id> [region] [A78BFA]Guild information API
 [A78BFA]/region <uid>      [A78BFA]Player region API
 [A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
