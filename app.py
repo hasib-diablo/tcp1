@@ -70,6 +70,9 @@ def init_user_db():
                 created_at TEXT NOT NULL
             )
         """)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "credits" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN credits INTEGER NOT NULL DEFAULT 0")
         # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
         if PANEL_USER and PANEL_PASS:
             existing = conn.execute(
@@ -224,6 +227,16 @@ def admin_page():
 @app.get("/api/health")
 def health():
     return jsonify(status="ok")
+
+@app.get("/api/me")
+@api_login_required
+def current_user():
+    with get_db() as conn:
+        row = conn.execute("SELECT username, credits FROM users WHERE id = ?", (session.get("user_id"),)).fetchone()
+    if not row:
+        session.clear()
+        return jsonify(status="error", message="User not found"), 404
+    return jsonify(status="success", username=row["username"], credits=int(row["credits"] or 0))
 
 
 @app.post("/api/credit-link")
@@ -554,7 +567,7 @@ def control_bot():
         uid = str(data.get("uid") or "").strip()
         password = str(data.get("pw") or data.get("password") or "")
         if not uid or not password:
-            return jsonify(status="error", message="UID and password are required"), 400
+            return jsonify(status="error", message="Save the account name, UID and password before starting or restarting."), 400
         if not uid.isdigit():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
