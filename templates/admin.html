@@ -99,15 +99,27 @@
             setTimeout(() => e.classList.remove('show'), 3000);
         }
 
-        function checkAuth() {
+        async function checkAuth() {
             const p = document.getElementById('adm-pw').value;
-            if(p === "8012") {
+            try {
+                const res = await fetch('/api/admin', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ action: 'login', password: p })
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') {
+                    showMsg(data.message || "DENIED");
+                    return;
+                }
                 currentPass = p;
                 document.getElementById('auth-gate').style.display = 'none';
                 document.getElementById('main-ui').classList.remove('hidden');
                 refreshFiles();
                 showMsg("ACCESS GRANTED");
-            } else { showMsg("DENIED"); }
+            } catch (e) {
+                showMsg("AUTH FAILED");
+            }
         }
 
         async function refreshFiles() {
@@ -121,10 +133,13 @@
                 if(data.status === 'success') {
                     const list = document.getElementById('file-list');
                     list.innerHTML = data.files.map(f => `
-                        <div class="file-item ${currentFile === f ? 'active-file' : ''}" onclick="loadFile('${f}')">
+                        <div class="file-item ${currentFile === f ? 'active-file' : ''}" data-file="${encodeURIComponent(f)}">
                             📄 ${f}
                         </div>
                     `).join('');
+                    list.querySelectorAll('[data-file]').forEach(el => {
+                        el.addEventListener('click', () => loadFile(decodeURIComponent(el.dataset.file)));
+                    });
                 }
             } catch(e) { showMsg("SCAN FAILED"); }
         }
