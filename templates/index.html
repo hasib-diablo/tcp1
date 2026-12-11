@@ -149,6 +149,16 @@
         #page-title { line-height:1.2; }
         @media(max-width:640px) { .brand-mark { width:38px;height:38px;flex-basis:38px; } .status-card { min-height:92px; } }
 
+    
+        /* Login welcome notice: official Telegram channel */
+        .telegram-notice { position:relative; background:linear-gradient(115deg,rgba(50,25,77,.96),rgba(21,17,31,.98)); border:1px solid rgba(168,85,247,.38); box-shadow:0 12px 32px rgba(0,0,0,.22), inset 3px 0 0 rgba(192,132,252,.8); }
+        .telegram-icon { width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:rgba(168,85,247,.18);border:1px solid rgba(192,132,252,.3);color:#d8b4fe;font-size:21px; }
+        .telegram-join { display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border-radius:10px;background:linear-gradient(100deg,#7e22ce,#9333ea);color:#fff;font-size:10px;font-weight:900;letter-spacing:.08em;text-decoration:none;box-shadow:0 6px 18px rgba(126,34,206,.25); }
+        .telegram-join:hover { filter:brightness(1.13); }
+        .telegram-dismiss { min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);color:#c4b5d4;font-size:11px;font-weight:700;background:rgba(255,255,255,.04); }
+        .telegram-close { color:#a78bbd;font-size:22px;line-height:1;padding:2px 5px; }
+        @media(max-width:480px) { .telegram-notice { margin-left:10px;margin-right:10px;padding:13px; } .telegram-icon { width:36px;height:36px;flex-basis:36px;font-size:18px; } .telegram-join { width:100%; } }
+
     </style>
 </head>
 <body>
@@ -188,6 +198,22 @@
             DIABLO CODEX
         </div>
     </header>
+
+    <section id="telegram-notice" class="telegram-notice max-w-3xl mx-auto mx-3 sm:mx-auto mt-4 mb-2 p-4 sm:p-5 rounded-2xl" role="status" aria-label="Telegram channel notice">
+        <div class="flex items-start gap-3">
+            <div class="telegram-icon">✈</div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] font-extrabold tracking-[.2em] uppercase text-purple-300 mb-1">Stay connected</p>
+                <h2 class="text-base sm:text-lg font-extrabold text-white">Join Our Official Telegram Channel</h2>
+                <p class="text-xs sm:text-sm text-gray-300 mt-1 leading-relaxed">Join <strong class="text-purple-200">@diablo_apis</strong> to get important announcements, updates and service news.</p>
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                    <a href="https://t.me/diablo_apis" target="_blank" rel="noopener noreferrer" class="telegram-join">✈ JOIN TELEGRAM CHANNEL</a>
+                    <button type="button" onclick="document.getElementById('telegram-notice').remove()" class="telegram-dismiss">Maybe later</button>
+                </div>
+            </div>
+            <button type="button" aria-label="Close notice" onclick="document.getElementById('telegram-notice').remove()" class="telegram-close">×</button>
+        </div>
+    </section>
 
     <main class="p-4 max-w-xl mx-auto">
         
