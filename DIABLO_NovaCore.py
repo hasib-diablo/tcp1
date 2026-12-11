@@ -1034,6 +1034,8 @@ async def send_wave_messages(message_text, repeats, chat_id, key, iv, region):
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', msg_packet)
                     count += 1
                     await asyncio.sleep(0.1)
+                else:
+                    await asyncio.sleep(0.5)
             for i in range(len(message_text) - 1, 0, -1):
                 if not msg_spam_running:
                     break
@@ -1044,9 +1046,14 @@ async def send_wave_messages(message_text, repeats, chat_id, key, iv, region):
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', msg_packet)
                     count += 1
                     await asyncio.sleep(0.1)
+                else:
+                    await asyncio.sleep(0.5)
             total_cycles += 1
+        except asyncio.CancelledError:
+            raise
         except Exception as e:
             print(f"Wave error: {e}")
+            await asyncio.sleep(0.5)
             break
     return count, total_cycles
 
