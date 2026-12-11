@@ -1,3 +1,4 @@
-# Put your own bot account credentials here
-bot_uid=YOUR_BOT_UID
-bot_password=YOUR_BOT_PASSWORD
+# Local fallback only. Do not commit real credentials.
+# On Railway, set BOT_UID and BOT_PASSWORD as service variables.
+bot_uid=
+bot_password=
