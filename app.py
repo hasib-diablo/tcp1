@@ -32,6 +32,8 @@ GUILD_API_BASE = os.environ.get(
 ).rstrip("/")
 CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
 CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
+VPLINK_API_KEY = os.environ.get("VPLINK_API_KEY", "").strip()
+VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/st"
 
 user_sessions = {}
 process_lock = threading.RLock()
@@ -217,9 +219,11 @@ def health():
 @app.post("/api/credit-link")
 @api_login_required
 def create_credit_link():
-    """Create a fresh, globally unique claim ID for the signed-in TCP account."""
+    """Create a fresh claim URL and return its VPLINK QuickLink short URL."""
     if not CREDIT_SHARED_SECRET:
         return jsonify(status="error", message="Credit link is not configured on the server."), 503
+    if not VPLINK_API_KEY:
+        return jsonify(status="error", message="VPLINK_API_KEY is missing from the server environment."), 503
     try:
         response = requests.post(
             CREDIT_SITE_URL + "/api/claim/create",
@@ -227,12 +231,45 @@ def create_credit_link():
             headers={"X-TCP-Credit-Secret": CREDIT_SHARED_SECRET},
             timeout=15,
         )
-        payload = response.json()
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {}
         if not response.ok or not payload.get("ok") or not payload.get("url"):
             return jsonify(status="error", message=payload.get("error", "Could not create a claim ID.")), 502
-        return jsonify(status="success", url=payload["url"], claimId=payload.get("claimId"))
+
+        # VPLINK QuickLink: https://vplink.in/st?api=TOKEN&url=ENCODED_DESTINATION
+        short_response = requests.get(
+            VPLINK_QUICKLINK_ENDPOINT,
+            params={"api": VPLINK_API_KEY, "url": payload["url"]},
+            timeout=20,
+            allow_redirects=False,
+        )
+        if not short_response.ok:
+            return jsonify(status="error", message="VPLINK could not create the short link."), 502
+
+        short_url = ""
+        try:
+            short_payload = short_response.json()
+            if isinstance(short_payload, dict):
+                short_url = (
+                    short_payload.get("shortenedUrl")
+                    or short_payload.get("short_url")
+                    or short_payload.get("url")
+                    or ""
+                )
+        except ValueError:
+            short_url = short_response.text.strip().strip('"')
+
+        if not short_url and short_response.is_redirect:
+            short_url = short_response.headers.get("Location", "")
+        if not short_url.startswith(("https://", "http://")):
+            return jsonify(status="error", message="VPLINK response did not contain a valid short URL."), 502
+
+        return jsonify(status="success", url=short_url, claimId=payload.get("claimId"))
     except (requests.RequestException, ValueError, TypeError) as exc:
-        return jsonify(status="error", message=f"Credit service unavailable: {exc}"), 502
+        app.logger.warning("Credit/VPLINK request failed: %s", exc)
+        return jsonify(status="error", message="Credit link service is temporarily unavailable."), 502
 
 
 @app.get("/api/proxy_guild")
