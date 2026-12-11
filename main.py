@@ -270,31 +270,64 @@ def print_line(title, value, icon="➤"):
 
 
 
+async def _handle_health_request(reader, writer):
+    try:
+        await reader.read(1024)
+        body = b"DIABLO bot is running"
+        response = (
+            b"HTTP/1.1 200 OK\r\n"
+            b"Content-Type: text/plain; charset=utf-8\r\n"
+            + f"Content-Length: {len(body)}\r\n".encode()
+            + b"Connection: close\r\n\r\n"
+            + body
+        )
+        writer.write(response)
+        await writer.drain()
+    except Exception:
+        pass
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+async def start_health_server():
+    port = int(os.getenv("PORT", "25491"))
+    server = await asyncio.start_server(
+        _handle_health_request, "0.0.0.0", port
+    )
+    log("OK", f"BotHosting health server listening on 0.0.0.0:{port}")
+    return server
+
+
 async def StarTinG():
     attempt = 0
+    health_server = await start_health_server()
+    async with health_server:
+        while True:
+            attempt += 1
 
-    while True:
-        attempt += 1
+            try:
+                log("BOT", f"Session #{attempt} starting ...")
+                await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
 
+            except asyncio.TimeoutError:
+                log("WARN", "Session ended. Restarting ...")
+                await asyncio.sleep(3)
+
+            except KeyboardInterrupt:
+                log("WARN", "Bot has been stopped।")
+                sys.exit(0)
+
+            except Exception as e:
+                log("ERROR", f"Error: {e}")
+                await asyncio.sleep(5)
+
+
+    if __name__ == '__main__':
         try:
-            log("BOT", f"Session #{attempt} starting ...")
-            await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
-
-        except asyncio.TimeoutError:
-            log("WARN", "Session ended. Restarting ...")
-            await asyncio.sleep(3)
-
+            asyncio.run(StarTinG())
         except KeyboardInterrupt:
-            log("WARN", "Bot has been stopped।")
-            sys.exit(0)
-
-        except Exception as e:
-            log("ERROR", f"Error: {e}")
-            await asyncio.sleep(5)
-
-
-if __name__ == '__main__':
-    try:
-        asyncio.run(StarTinG())
-    except KeyboardInterrupt:
-        print("\nBot has been stopped।")
+            print("\nBot has been stopped।")
