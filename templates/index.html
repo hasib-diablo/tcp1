@@ -270,16 +270,13 @@ async function control(action) {
         });
         
         const data = await res.json();
-        msg(data.message);
-        
-        const statusEl = document.getElementById('stext');
-        if (data.running) {
-            statusEl.innerText = "RUNNING";
-            statusEl.className = "text-green-400 font-bold";
+        msg(data.message || (res.ok ? "BOT CONTROL UPDATED" : "BOT CONTROL FAILED"));
+        if (res.ok && data.status === "success") {
+            updateStat(!!data.running, Number(data.rem_sec || 0));
         } else {
-            statusEl.innerText = "STOPPED";
-            statusEl.className = "text-fuchsia-400 font-bold";
+            updateStat(false, 0);
         }
+        refreshCreditBalance();
     } catch (e) {
         msg("CONNECTION FAILED");
     }
