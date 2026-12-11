@@ -33,12 +33,39 @@ GUILD_API_BASE = os.environ.get(
 ).rstrip("/")
 CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
 CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
-VPLINK_API_KEY = os.environ.get("VPLINK_API_KEY", "").strip()
-VPLINK_QUICKLINK_ENDPOINT = ""
+VPLINK_API_KEY = (os.environ.get("VPLINK_API_TOKEN") or os.environ.get("VPLINK_API_KEY") or "").strip()
+VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/api"
 
 def _vplink_short_url(destination_url):
-    """Automatic VPLINK conversion is intentionally disabled until its official API is verified."""
-    raise RuntimeError("Automatic VPLINK conversion is not configured. Use Manual Convert in Admin Panel.")
+    """Convert a destination with VPlink's documented Developers API."""
+    if not VPLINK_API_KEY:
+        raise RuntimeError("Set VPLINK_API_TOKEN (or VPLINK_API_KEY) in Railway Variables.")
+    response = requests.get(
+        VPLINK_QUICKLINK_ENDPOINT,
+        params={"api": VPLINK_API_KEY, "url": destination_url},
+        headers={"Accept": "application/json, text/plain, */*"},
+        timeout=25,
+    )
+    body = (response.text or "").strip()
+    if response.status_code != 200:
+        raise RuntimeError(f"VPlink API HTTP {response.status_code}: {_safe_upstream_preview(body)[:180]}")
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    if isinstance(payload, dict):
+        status = str(payload.get("status", "")).strip().lower()
+        if status not in ("", "success", "ok", "true", "1"):
+            raise RuntimeError(str(payload.get("message") or payload.get("error") or "VPlink API failed")[:180])
+        body = str(payload.get("shortenedUrl") or payload.get("short_url") or payload.get("shortUrl")
+                   or payload.get("shortened_url") or payload.get("url") or "")
+    match = re.search(r"https?://vplink\\.in/[A-Za-z0-9_-]+", body, re.I)
+    if not match:
+        raise RuntimeError("VPlink did not return a valid short URL: " + _safe_upstream_preview(body)[:150])
+    short_url = match.group(0).rstrip(".,;)")
+    if short_url.lower().rstrip("/").endswith("/st"):
+        raise RuntimeError("VPlink returned an API endpoint, not a short link.")
+    return short_url
 
 
 def _safe_upstream_preview(value):
@@ -132,6 +159,36 @@ def init_user_db():
                 UNIQUE(coupon_id, user_id),
                 FOREIGN KEY(coupon_id) REFERENCES coupons(id),
                 FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+        coupon_columns = {row["name"] for row in conn.execute("PRAGMA table_info(coupons)").fetchall()}
+        for column, definition in {
+            "source": "TEXT NOT NULL DEFAULT 'manual'",
+            "destination_url": "TEXT",
+            "short_url": "TEXT",
+            "assigned_to": "INTEGER",
+            "task_id": "TEXT",
+            "used_by": "INTEGER",
+            "used_at": "TEXT",
+        }.items():
+            if column not in coupon_columns:
+                conn.execute(f"ALTER TABLE coupons ADD COLUMN {column} {definition}")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS coupon_task_links (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                coupon_id INTEGER NOT NULL UNIQUE,
+                coupon_code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                destination_url TEXT NOT NULL,
+                short_url TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'available',
+                assigned_to INTEGER,
+                task_id TEXT,
+                created_at TEXT NOT NULL,
+                assigned_at TEXT,
+                completed_at TEXT,
+                redeemed_at TEXT,
+                FOREIGN KEY(coupon_id) REFERENCES coupons(id),
+                FOREIGN KEY(assigned_to) REFERENCES users(id)
             )
         """)
         # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
@@ -373,6 +430,7 @@ def admin_credit_management():
             ).fetchall()
             coupons = conn.execute(
                 """SELECT c.id, c.code, c.credits, c.max_uses, c.active, c.created_at,
+                          c.source, c.destination_url, c.short_url, c.assigned_to, c.used_by,
                           COUNT(r.id) AS used_count,
                           GROUP_CONCAT(u.username, ', ') AS redeemed_by
                    FROM coupons c
@@ -382,7 +440,7 @@ def admin_credit_management():
             ).fetchall()
         return jsonify(
             status="success",
-            vplink={"configured": False, "mode": "manual", "auto_available": False},
+            vplink={"configured": bool(VPLINK_API_KEY), "mode": "automatic" if VPLINK_API_KEY else "needs_api_token", "auto_available": bool(VPLINK_API_KEY)},
             credit_service={"configured": bool(CREDIT_SHARED_SECRET), "site": CREDIT_SITE_URL},
             users=[dict(row) for row in users],
             links=[dict(row) for row in links],
@@ -390,6 +448,90 @@ def admin_credit_management():
             activity=[dict(row) for row in activity],
             coupons=[dict(row) for row in coupons],
         )
+
+    if action in ("generate_coupons", "import_coupons"):
+        if not VPLINK_API_KEY:
+            return jsonify(status="error", message="VPLINK_API_TOKEN (or VPLINK_API_KEY) is missing from Railway Variables."), 503
+        try:
+            credits = int(data.get("credits", 4))
+            count = int(data.get("count", 1)) if action == "generate_coupons" else 0
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Enter a valid credit amount and quantity."), 400
+        if not 1 <= credits <= 100000:
+            return jsonify(status="error", message="Credits must be between 1 and 100000."), 400
+        generated, failures, duplicates, invalid = [], [], [], []
+        now = datetime.now(timezone.utc).isoformat()
+        with get_db() as conn:
+            if action == "generate_coupons":
+                if not 1 <= count <= 20:
+                    return jsonify(status="error", message="Quantity must be between 1 and 20."), 400
+                for _ in range(count):
+                    code = ""
+                    for _attempt in range(10):
+                        candidate = "DIABLO-" + os.urandom(4).hex().upper()
+                        if not conn.execute("SELECT 1 FROM coupons WHERE code=?", (candidate,)).fetchone():
+                            code = candidate
+                            break
+                    if not code:
+                        failures.append({"error": "Could not create a unique coupon code"})
+                        continue
+                    destination = "https://" + code + ".com"
+                    try:
+                        short_url = _vplink_short_url(destination)
+                        cur = conn.execute(
+                            """INSERT INTO coupons
+                               (code, credits, max_uses, active, created_at, source, destination_url, short_url)
+                               VALUES (?, ?, 1, 1, ?, 'vplink_coupon', ?, ?)""",
+                            (code, credits, now, destination, short_url)
+                        )
+                        conn.execute(
+                            """INSERT INTO coupon_task_links
+                               (coupon_id, coupon_code, destination_url, short_url, status, created_at)
+                               VALUES (?, ?, ?, ?, 'available', ?)""",
+                            (cur.lastrowid, code, destination, short_url, now)
+                        )
+                        generated.append({"code": code, "destination_url": destination, "short_url": short_url, "credits": credits})
+                    except Exception as exc:
+                        failures.append({"code": code, "error": _safe_upstream_preview(exc)[:180]})
+            else:
+                raw_lines = str(data.get("codes") or "").splitlines()
+                if not raw_lines or len(raw_lines) > 2000:
+                    return jsonify(status="error", message="Paste 1–2000 coupon codes, one per line."), 400
+                for raw in raw_lines:
+                    raw = raw.strip()
+                    if not raw:
+                        continue
+                    code = _normalize_coupon_input(raw)
+                    if not code:
+                        invalid.append(raw[:120])
+                        continue
+                    if conn.execute("SELECT 1 FROM coupons WHERE code=?", (code,)).fetchone():
+                        duplicates.append(code)
+                        continue
+                    destination = "https://" + code + ".com"
+                    try:
+                        short_url = _vplink_short_url(destination)
+                        cur = conn.execute(
+                            """INSERT INTO coupons
+                               (code, credits, max_uses, active, created_at, source, destination_url, short_url)
+                               VALUES (?, ?, 1, 1, ?, 'vplink_coupon', ?, ?)""",
+                            (code, credits, now, destination, short_url)
+                        )
+                        conn.execute(
+                            """INSERT INTO coupon_task_links
+                               (coupon_id, coupon_code, destination_url, short_url, status, created_at)
+                               VALUES (?, ?, ?, ?, 'available', ?)""",
+                            (cur.lastrowid, code, destination, short_url, now)
+                        )
+                        generated.append({"code": code, "destination_url": destination, "short_url": short_url, "credits": credits})
+                    except Exception as exc:
+                        failures.append({"code": code, "error": _safe_upstream_preview(exc)[:180]})
+        _credit_activity("COUPON_AUTO_CREATE", "SUCCESS" if generated else "FAILED",
+                         f"{len(generated)} coupon(s) converted through VPlink; {len(failures)} failed.")
+        return jsonify(status="success" if generated else "error",
+                       message=f"{len(generated)} coupon(s) created and added to Task Pool.",
+                       generated=generated, added=len(generated), failed=failures,
+                       duplicates=duplicates, invalid=invalid), (200 if generated else 502)
 
     if action == "create_coupon":
         code = str(data.get("code") or "").replace(" ", "").upper()
@@ -536,13 +678,30 @@ def admin_credit_management():
     return jsonify(status="error", message="Unknown credit action."), 400
 
 
+def _normalize_coupon_input(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    candidate = raw
+    if re.match(r"^https?://", candidate, re.I):
+        candidate = re.sub(r"^https?://", "", candidate, flags=re.I)
+    candidate = candidate.rstrip("/")
+    domain = re.fullmatch(r"([A-Z0-9_-]{4,64})\\.com", candidate, re.I)
+    if domain:
+        return domain.group(1).upper()
+    if "://" in candidate or "/" in candidate or "." in candidate:
+        return ""
+    code = candidate.upper()
+    return code if re.fullmatch(r"[A-Z0-9_-]{4,64}", code) else ""
+
+
 @app.post("/api/coupon/redeem")
 @api_login_required
 def redeem_coupon():
     data = request.get_json(silent=True) or {}
-    code = str(data.get("code") or "").replace(" ", "").upper()
-    if not re.fullmatch(r"[A-Z0-9_-]{4,32}", code):
-        return jsonify(status="error", message="Enter a valid coupon code."), 400
+    code = _normalize_coupon_input(data.get("code"))
+    if not code:
+        return jsonify(status="error", message="Enter a valid coupon code or the exact https://CODE.com URL."), 400
     user_id = int(session["user_id"])
     try:
         with get_db() as conn:
@@ -555,6 +714,9 @@ def redeem_coupon():
                 return jsonify(status="error", message="Invalid coupon code."), 404
             if not coupon["active"]:
                 return jsonify(status="error", message="This coupon is disabled."), 400
+            full_coupon = conn.execute("SELECT assigned_to, source FROM coupons WHERE id=?", (coupon["id"],)).fetchone()
+            if full_coupon["assigned_to"] is not None and int(full_coupon["assigned_to"]) != user_id:
+                return jsonify(status="error", message="This coupon is assigned to another user."), 403
             already = conn.execute(
                 "SELECT id FROM coupon_redemptions WHERE coupon_id=? AND user_id=?",
                 (coupon["id"], user_id),
@@ -573,12 +735,116 @@ def redeem_coupon():
                 (coupon["id"], user_id, coupon["credits"], now),
             )
             conn.execute("UPDATE users SET credits=credits+? WHERE id=?", (coupon["credits"], user_id))
+            conn.execute("UPDATE coupons SET used_by=?, used_at=? WHERE id=?", (user_id, now, coupon["id"]))
+            conn.execute("UPDATE coupon_task_links SET status='redeemed', redeemed_at=? WHERE coupon_id=?", (now, coupon["id"]))
             updated = conn.execute("SELECT credits FROM users WHERE id=?", (user_id,)).fetchone()
     except sqlite3.IntegrityError:
         return jsonify(status="error", message="This coupon has already been redeemed by this account."), 409
     _credit_activity("COUPON_REDEEM", "SUCCESS", f"Coupon {coupon['code']} redeemed by user_id={user_id}; +{coupon['credits']} credits.")
     return jsonify(status="success", message=f"Coupon redeemed! {coupon['credits']} credits added.",
                    awarded=int(coupon["credits"]), credits=int(updated["credits"]))
+
+
+@app.get("/api/task/current")
+@api_login_required
+def current_coupon_task():
+    user_id = int(session["user_id"])
+    with get_db() as conn:
+        row = conn.execute(
+            """SELECT t.id, t.task_id, t.short_url, t.status, t.coupon_code, t.created_at,
+                      c.credits
+               FROM coupon_task_links t JOIN coupons c ON c.id=t.coupon_id
+               WHERE t.assigned_to=? AND t.status IN ('assigned','completed')
+               ORDER BY t.id DESC LIMIT 1""", (user_id,)
+        ).fetchone()
+    if not row:
+        return jsonify(status="success", task=None)
+    task = dict(row)
+    if task["status"] != "completed":
+        task.pop("coupon_code", None)
+        task.pop("credits", None)
+    return jsonify(status="success", task=task)
+
+
+@app.post("/api/task/get")
+@api_login_required
+def get_coupon_task():
+    user_id = int(session["user_id"])
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute(
+            """SELECT id, task_id, short_url, status, coupon_code FROM coupon_task_links
+               WHERE assigned_to=? AND status IN ('assigned','completed') ORDER BY id DESC LIMIT 1""",
+            (user_id,)
+        ).fetchone()
+        if existing:
+            task = dict(existing)
+            if task["status"] != "completed":
+                task.pop("coupon_code", None)
+            return jsonify(status="success", task=task, reused=True)
+        row = conn.execute(
+            """SELECT id, coupon_id, coupon_code, short_url FROM coupon_task_links
+               WHERE status='available' ORDER BY id ASC LIMIT 1"""
+        ).fetchone()
+        if not row:
+            return jsonify(status="error", message="No task available right now. Please try again later."), 404
+        task_id = os.urandom(12).hex()
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute(
+            """UPDATE coupon_task_links SET status='assigned', assigned_to=?, task_id=?, assigned_at=?
+               WHERE id=? AND status='available'""", (user_id, task_id, now, row["id"])
+        )
+        task = {"id": row["id"], "task_id": task_id, "short_url": row["short_url"], "status": "assigned"}
+    _credit_activity("TASK_ASSIGN", "SUCCESS", f"Task {task_id} assigned to user_id={user_id}.")
+    return jsonify(status="success", task=task)
+
+
+@app.get("/api/admin/task-links")
+@api_login_required
+def admin_task_links():
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT t.id, t.task_id, t.coupon_code, t.destination_url, t.short_url,
+                      t.status, t.assigned_at, t.completed_at, t.redeemed_at,
+                      u.username, c.credits
+               FROM coupon_task_links t JOIN coupons c ON c.id=t.coupon_id
+               LEFT JOIN users u ON u.id=t.assigned_to ORDER BY t.id DESC LIMIT 500"""
+        ).fetchall()
+    return jsonify(status="success", links=[dict(r) for r in rows])
+
+
+@app.post("/api/admin/task-approve")
+@api_login_required
+def admin_approve_task():
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    data = request.get_json(silent=True) or {}
+    try:
+        link_id = int(data.get("link_id"))
+    except (TypeError, ValueError):
+        return jsonify(status="error", message="Invalid task."), 400
+    now = datetime.now(timezone.utc).isoformat()
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        task = conn.execute(
+            """SELECT t.id, t.coupon_id, t.coupon_code, t.task_id, t.assigned_to, t.status, u.username
+               FROM coupon_task_links t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.id=?""",
+            (link_id,)
+        ).fetchone()
+        if not task or task["status"] != "assigned" or not task["assigned_to"]:
+            return jsonify(status="error", message="Task is not waiting for approval."), 409
+        conn.execute(
+            "UPDATE coupon_task_links SET status='completed', completed_at=? WHERE id=?",
+            (now, link_id)
+        )
+        conn.execute(
+            "UPDATE coupons SET assigned_to=?, task_id=? WHERE id=?",
+            (task["assigned_to"], task["task_id"], task["coupon_id"])
+        )
+    _credit_activity("TASK_APPROVE", "SUCCESS", f"Approved task {task['task_id']} for {task['username']}; coupon {task['coupon_code']} unlocked.")
+    return jsonify(status="success", message=f"Task approved for {task['username']}. Coupon {task['coupon_code']} is now available to redeem.", coupon=task["coupon_code"])
 
 
 @app.post("/api/credit-link")
