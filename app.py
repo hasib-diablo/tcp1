@@ -925,7 +925,6 @@ def event_info():
         return jsonify(status="error", message="Event information is temporarily unavailable."), 502
 
     now = int(time.time())
-    dhaka_tz = timezone.utc  # Convert below to Bangladesh time (UTC+06:00).
 
     def clean_items(items, include_link=True):
         cleaned = []
@@ -943,7 +942,7 @@ def event_info():
                     result[field] = stamp
                     result[field + "_date"] = datetime.fromtimestamp(
                         stamp, timezone.utc
-                    ).replace(tzinfo=timezone(timedelta(hours=6))).isoformat(timespec="seconds")
+                    ).astimezone(timezone(timedelta(hours=6))).isoformat(timespec="seconds")
                 except (TypeError, ValueError, OverflowError, OSError):
                     result[field] = None
                     result[field + "_date"] = None
