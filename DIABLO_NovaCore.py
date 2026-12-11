@@ -2266,72 +2266,72 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 if inPuTMsG.strip().lower() in ("/help", "help", "/command", "command", "/hi", "hi", "/hello", "hello", "bot help", "/Ꮪami".lower()):
                     # Multi-page DIABLO help menu using the original BOT.py colour-tag style.
                     help_pages = [
-                        """[b][c][8B5CF6]🤖  D I A B L O  B A S I C  C O M M A N D S
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/join <code>       [CBD5E1]Join a squad
-[60A5FA]/exit              [CBD5E1]Leave squad
-[60A5FA]/e <emote>         [CBD5E1]Send named/numbered emote
-[60A5FA]/e <uid> <emote>   [CBD5E1]Send emote to player
-[60A5FA]/evo <uid> <num>   [CBD5E1]Send evolution emote
-[60A5FA]/evos              [CBD5E1]Start evo cycle
-[60A5FA]/sevos             [CBD5E1]Stop evo cycle
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]🎭  E M O T E  &  C O S M E T I C S
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/sticker           [CBD5E1]Send random sticker
-[60A5FA]/title             [CBD5E1]Show titles
-[60A5FA]/alltitles         [CBD5E1]Show all titles
-[60A5FA]/b <1-13>          [CBD5E1]Send bundle
-[60A5FA]/animation <1-12>  [CBD5E1]Send animation
-[60A5FA]/magic <code>      [CBD5E1]Magic bundle
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]🔍  P L A Y E R  &  G U I L D  A P I S
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/info <uid>        [CBD5E1]Full player profile (multi-part)
-[60A5FA]/status <uid>      [CBD5E1]Live player status
-[60A5FA]/check <uid>       [CBD5E1]Check Garena ban status
-[60A5FA]/ban <uid>         [CBD5E1]Check ban status API\n[CBD5E1]/newinfo <uid>     [CBD5E1]New player info API
-[60A5FA]/guild <id> [region] [CBD5E1]Guild information API
-[60A5FA]/region <uid>      [CBD5E1]Player region API
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]🌐  S O C I A L  &  U T I L I T Y  A P I S
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/ig <username>     [CBD5E1]Instagram profile info
-[60A5FA]/tt <username>     [CBD5E1]TikTok profile info
-[60A5FA]/yt <channel>      [CBD5E1]YouTube channel info
-[60A5FA]/ai <question>     [CBD5E1]Ask AI (DIABLO API)
-[60A5FA]/mth <expression>  [CBD5E1]Math calculator
-[60A5FA]/math <expression> [CBD5E1]Math command alias
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/dare             [CBD5E1]Get a challenge in English
-[60A5FA]/dare bn          [CBD5E1]Get a challenge in Bengali
-[60A5FA]/dare hi          [CBD5E1]Get a challenge in Hindi
-[94A3B8]Each challenge includes its penalty and difficulty.
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]💬  M E S S A G E  T O O L S
-[334155]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[60A5FA]/msg [text] [times]        [CBD5E1]Message spam
-[60A5FA]/stop msg                  [CBD5E1]Stop message spam
-[60A5FA]/mg [text] [repeats]       [CBD5E1]Wave message spam
-[334155]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
-                        """[b][c][8B5CF6]😂  J O K E S  &  E N T E R T A I N M E N T
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/joke             [CBD5E1]Get a joke in English
-[60A5FA]/joke bn          [CBD5E1]Get a joke in Bengali
-[60A5FA]/joke hi          [CBD5E1]Get a joke in Hindi
-[94A3B8]Each joke includes a setup and punchline.
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]""",
-                        """[b][c][8B5CF6]🛡️  A D M I N  &  C O N T R O L
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]
-[60A5FA]/admin             [CBD5E1]Admin / contact information
-[60A5FA]/on                [CBD5E1]Enable bot (admin only)
-[60A5FA]/off               [CBD5E1]Disable bot (admin only)
-[60A5FA]/add <uid>         [CBD5E1]Send friend request (admin only)
-[60A5FA]/remove <uid>      [CBD5E1]Remove friend (admin only)
-[60A5FA]Use /help to display this command guide.
-[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]━[334155]"""
+                        """[b][c][A78BFA]🤖  D I A B L O  B A S I C  C O M M A N D S
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/join <code>       [A78BFA]Join a squad
+[A78BFA]/exit              [A78BFA]Leave squad
+[A78BFA]/e <emote>         [A78BFA]Send named/numbered emote
+[A78BFA]/e <uid> <emote>   [A78BFA]Send emote to player
+[A78BFA]/evo <uid> <num>   [A78BFA]Send evolution emote
+[A78BFA]/evos              [A78BFA]Start evo cycle
+[A78BFA]/sevos             [A78BFA]Stop evo cycle
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]🎭  E M O T E  &  C O S M E T I C S
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/sticker           [A78BFA]Send random sticker
+[A78BFA]/title             [A78BFA]Show titles
+[A78BFA]/alltitles         [A78BFA]Show all titles
+[A78BFA]/b <1-13>          [A78BFA]Send bundle
+[A78BFA]/animation <1-12>  [A78BFA]Send animation
+[A78BFA]/magic <code>      [A78BFA]Magic bundle
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]🔍  P L A Y E R  &  G U I L D  A P I S
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/info <uid>        [A78BFA]Full player profile (multi-part)
+[A78BFA]/status <uid>      [A78BFA]Live player status
+[A78BFA]/check <uid>       [A78BFA]Check Garena ban status
+[A78BFA]/ban <uid>         [A78BFA]Check ban status API\n[A78BFA]/newinfo <uid>     [A78BFA]New player info API
+[A78BFA]/guild <id> [region] [A78BFA]Guild information API
+[A78BFA]/region <uid>      [A78BFA]Player region API
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]🌐  S O C I A L  &  U T I L I T Y  A P I S
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/ig <username>     [A78BFA]Instagram profile info
+[A78BFA]/tt <username>     [A78BFA]TikTok profile info
+[A78BFA]/yt <channel>      [A78BFA]YouTube channel info
+[A78BFA]/ai <question>     [A78BFA]Ask AI (DIABLO API)
+[A78BFA]/mth <expression>  [A78BFA]Math calculator
+[A78BFA]/math <expression> [A78BFA]Math command alias
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/dare             [A78BFA]Get a challenge in English
+[A78BFA]/dare bn          [A78BFA]Get a challenge in Bengali
+[A78BFA]/dare hi          [A78BFA]Get a challenge in Hindi
+[A78BFA]Each challenge includes its penalty and difficulty.
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]💬  M E S S A G E  T O O L S
+[A78BFA]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[A78BFA]/msg [text] [times]        [A78BFA]Message spam
+[A78BFA]/stop msg                  [A78BFA]Stop message spam
+[A78BFA]/mg [text] [repeats]       [A78BFA]Wave message spam
+[A78BFA]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
+                        """[b][c][A78BFA]😂  J O K E S  &  E N T E R T A I N M E N T
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/joke             [A78BFA]Get a joke in English
+[A78BFA]/joke bn          [A78BFA]Get a joke in Bengali
+[A78BFA]/joke hi          [A78BFA]Get a joke in Hindi
+[A78BFA]Each joke includes a setup and punchline.
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
+                        """[b][c][A78BFA]🛡️  A D M I N  &  C O N T R O L
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
+[A78BFA]/admin             [A78BFA]Admin / contact information
+[A78BFA]/on                [A78BFA]Enable bot (admin only)
+[A78BFA]/off               [A78BFA]Disable bot (admin only)
+[A78BFA]/add <uid>         [A78BFA]Send friend request (admin only)
+[A78BFA]/remove <uid>      [A78BFA]Remove friend (admin only)
+[A78BFA]Use /help to display this command guide.
+[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]"""
                     ]
                     for page_text in help_pages:
                         try:
