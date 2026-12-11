@@ -30,7 +30,7 @@ PANEL_USER = os.environ.get("PANEL_USER", "admin")
 PANEL_PASS = os.environ.get("PANEL_PASS", "")
 ADMIN_PASSKEY = os.environ.get("ADMIN_PASSKEY", "")
 GUILD_API_BASE = os.environ.get(
-    "GUILD_API_BASE", "https://danger-guild-management.vercel.app"
+    "GUILD_API_BASE", "https://danger-guild-management-web.vercel.app"
 ).rstrip("/")
 CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
 CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
