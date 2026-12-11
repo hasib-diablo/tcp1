@@ -198,12 +198,20 @@
                 <button id="get-credit-btn" onclick="getCreditLink()" class="btn-op bg-purple-700 text-white hover:bg-purple-600">GET CREDIT</button>
                 <p id="credit-status" class="text-xs text-purple-200/70 mt-3" aria-live="polite"></p>
                 <div class="mt-5 pt-4 border-t border-purple-500/20">
+                    <h4 class="text-purple-300 font-bold text-xs uppercase tracking-widest mb-2">🔗 VPLINK TASK</h4>
+                    <p class="text-xs text-gray-400 mb-2">Get one task link. After completing it, wait for admin approval to unlock your coupon.</p>
+                    <button id="get-task-btn" onclick="getCouponTask()" class="btn-op bg-purple-700 text-white hover:bg-purple-600">GET TASK LINK</button>
+                    <p id="task-status" class="text-xs text-purple-200/70 mt-2"></p>
+                    <a id="task-link" class="hidden text-cyan-300 underline text-sm break-all" target="_blank" rel="noopener">Open task link</a>
+                    <p id="task-coupon" class="text-sm text-green-300 mt-2"></p>
+                </div>
+                <div class="mt-5 pt-4 border-t border-purple-500/20">
                     <h4 class="text-purple-300 font-bold text-xs uppercase tracking-widest mb-2">🎟️ Redeem Coupon</h4>
                     <input id="coupon-redeem-code" type="text" maxlength="32" placeholder="Enter coupon code" class="w-full p-3 rounded-xl mb-2 outline-none border border-purple-500/30 bg-black/40 text-white uppercase">
                     <button onclick="redeemCoupon()" class="btn-op bg-fuchsia-700 text-white hover:bg-fuchsia-600">REDEEM COUPON</button>
                     <p id="coupon-redeem-status" class="text-xs text-purple-200/70 mt-2" aria-live="polite"></p>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-3">A page visit is not proof of task completion. Credits require an eligible provider's verified server callback.</p>
+                <p class="text-[11px] text-gray-500 mt-3">Complete your assigned VPlink task, then wait for admin approval before redeeming the unlocked coupon.</p>
             </div>
         </div>
 
@@ -313,6 +321,41 @@
             if(activeMenu) activeMenu.classList.add('active-tab');
             document.getElementById('page-title').innerText = '⚡ ' + p.toUpperCase();
             if(window.innerWidth < 1024) toggleMenu();
+        }
+
+        async function loadCouponTask() {
+            const status = document.getElementById('task-status');
+            const link = document.getElementById('task-link');
+            const coupon = document.getElementById('task-coupon');
+            if (!status || !link || !coupon) return;
+            try {
+                const res = await fetch('/api/task/current', {cache:'no-store'});
+                const d = await res.json();
+                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'Task status unavailable');
+                if (!d.task) { status.textContent = 'No active task. Tap GET TASK LINK to start.'; link.classList.add('hidden'); coupon.textContent=''; return; }
+                link.href = d.task.short_url; link.textContent = 'OPEN YOUR VPLINK TASK'; link.classList.remove('hidden');
+                if (d.task.status === 'completed') {
+                    status.textContent = 'Task approved. Your coupon is ready.';
+                    coupon.textContent = 'Coupon: ' + d.task.coupon_code + ' (' + d.task.credits + ' credits)';
+                    document.getElementById('coupon-redeem-code').value = d.task.coupon_code || '';
+                } else {
+                    status.textContent = 'Task assigned. Complete the link and wait for admin approval.';
+                    coupon.textContent = '';
+                }
+            } catch(e) { status.textContent = e.message; }
+        }
+        async function getCouponTask() {
+            const btn = document.getElementById('get-task-btn');
+            const status = document.getElementById('task-status');
+            btn.disabled = true; status.textContent = 'Assigning an available task…';
+            try {
+                const res = await fetch('/api/task/get', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+                const d = await res.json();
+                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'No task available');
+                await loadCouponTask();
+                if (d.task && d.task.short_url) window.open(d.task.short_url, '_blank', 'noopener');
+            } catch(e) { status.textContent = e.message; }
+            finally { btn.disabled = false; }
         }
 
         async function redeemCoupon() {
@@ -810,6 +853,7 @@ async function addFriend() {
             document.getElementById('uid').value = localStorage.getItem('bot_uid') || "";
             document.getElementById('pw').value = sessionStorage.getItem('bot_pw') || "";
             refreshCreditBalance();
+            loadCouponTask();
         };
 
         socket.on('new_log', (m) => {
