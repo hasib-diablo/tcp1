@@ -47,14 +47,6 @@
 
     <div id="toast">SYSTEM READY</div>
 
-    <div id="auth-gate" class="fixed inset-0 z-[6000] bg-black flex items-center justify-center p-6">
-        <div class="glass p-8 w-full max-w-sm text-center rounded-3xl border-t-4 border-purple-600">
-            <h2 class="text-2xl font-bold mb-6 tracking-widest text-purple-400">ADMIN LOGIN</h2>
-            <input id="adm-pw" type="password" inputmode="numeric" placeholder="PASSKEY" class="w-full p-4 rounded-xl mb-4 bg-black/50 border border-purple-500/30 text-white text-center text-xl outline-none focus:border-purple-500">
-            <button onclick="checkAuth()" class="w-full py-4 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold uppercase tracking-widest transition-all">Unlock OS</button>
-        </div>
-    </div>
-
     <header class="p-4 glass flex justify-between items-center border-b border-purple-500/20">
         <div>
             <h1 class="font-bold text-purple-500 text-lg tracking-tighter">ADMIN <span class="text-white">OS</span></h1>
@@ -63,7 +55,7 @@
         <button onclick="sendBroadcast()" class="text-[10px] bg-fuchsia-700/30 border border-fuchsia-500/50 px-4 py-2 rounded-lg font-bold text-fuchsia-400">📢 BROADCAST</button>
     </header>
 
-    <div id="main-ui" class="hidden main-container">
+    <div id="main-ui" class="main-container">
         <section class="glass rounded-2xl p-4 overflow-y-auto" style="max-height:42vh;min-height:260px">
             <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                 <div><h2 class="text-purple-300 font-bold text-lg">CREDIT MANAGEMENT</h2><p class="text-[10px] text-gray-400">Users • VPLINK • Claim links • Manual credits</p></div>
@@ -130,30 +122,6 @@
         function showMsg(t) {
             const e = document.getElementById('toast'); e.innerText = t; e.classList.add('show');
             setTimeout(() => e.classList.remove('show'), 3000);
-        }
-
-        async function checkAuth() {
-            const p = document.getElementById('adm-pw').value;
-            try {
-                const res = await fetch('/api/admin', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ action: 'login', password: p })
-                });
-                const data = await res.json();
-                if (!res.ok || data.status !== 'success') {
-                    showMsg(data.message || "DENIED");
-                    return;
-                }
-                currentPass = p;
-                document.getElementById('auth-gate').style.display = 'none';
-                document.getElementById('main-ui').classList.remove('hidden');
-                refreshFiles();
-                loadCreditAdmin();
-                showMsg("ACCESS GRANTED");
-            } catch (e) {
-                showMsg("AUTH FAILED");
-            }
         }
 
         async function refreshFiles() {
@@ -305,6 +273,9 @@
                 await loadCreditAdmin();
             } catch(e) { showMsg(e.message); }
         }
+
+        refreshFiles();
+        loadCreditAdmin();
 
         socket.on('user_count', (d) => {
             document.getElementById('user-count').innerText = `Sessions: ${d.count}`;
