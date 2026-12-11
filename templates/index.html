@@ -345,6 +345,7 @@
         async function getCouponTask() {
             const btn = document.getElementById('get-task-btn');
             const status = document.getElementById('task-status');
+            if (!btn || !status) return;
             btn.disabled = true; status.textContent = 'Assigning an available task…';
             try {
                 const res = await fetch('/api/task/get', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
@@ -359,6 +360,7 @@
         async function redeemCoupon() {
             const input = document.getElementById('coupon-redeem-code');
             const status = document.getElementById('coupon-redeem-status');
+            if (!input || !status) return;
             const code = input.value.trim().toUpperCase();
             if (!code) { status.textContent = 'Enter a coupon code first.'; return; }
             status.textContent = 'Checking coupon…';
@@ -384,8 +386,10 @@
                 const data = await response.json();
                 if (!response.ok || data.status !== "success") throw new Error(data.message || "Could not load credit balance.");
                 const balance = Number(data.credits || 0).toLocaleString();
-                document.getElementById("credit-balance").textContent = balance;
-                document.getElementById("credit-balance-page").textContent = balance;
+                const balanceTop = document.getElementById("credit-balance");
+                const balancePage = document.getElementById("credit-balance-page");
+                if (balanceTop) balanceTop.textContent = balance;
+                if (balancePage) balancePage.textContent = balance;
             } catch (error) { msg(error.message || "Credit balance unavailable."); }
         }
 
