@@ -142,7 +142,11 @@ def proxy_guild():
         return jsonify(success=False, error="Unsupported action"), 400
 
     params = {}
-    for key in ("guild_id", "region", "uid", "password"):
+    # The current join endpoint expects guild_id, uid and password only.
+    keys = ("guild_id", "uid", "password") if action == "join" else (
+        "guild_id", "region", "uid", "password"
+    )
+    for key in keys:
         value = request.args.get(key)
         if value:
             params[key] = value
