@@ -34,96 +34,11 @@ GUILD_API_BASE = os.environ.get(
 CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
 CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
 VPLINK_API_KEY = os.environ.get("VPLINK_API_KEY", "").strip()
-VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/st"
-
-class _QuickLinkFormParser(HTMLParser):
-    """Read VPLINK's hidden QuickLink form and its hidden fields."""
-    def __init__(self):
-        super().__init__()
-        self.action = ""
-        self.method = "get"
-        self.fields = {}
-        self._in_form = False
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag.lower() == "form" and (attrs.get("id") == "quick-link" or not self._in_form):
-            self._in_form = True
-            self.action = attrs.get("action", "")
-            self.method = (attrs.get("method") or "get").lower()
-        elif tag.lower() == "input" and self._in_form:
-            name = attrs.get("name")
-            if name:
-                self.fields[name] = attrs.get("value", "")
-
-    def handle_endtag(self, tag):
-        if tag.lower() == "form" and self._in_form:
-            self._in_form = False
-
+VPLINK_QUICKLINK_ENDPOINT = ""
 
 def _vplink_short_url(destination_url):
-    """Follow VPLINK's documented hidden-form POST handshake; do not follow the final short-link redirect."""
-    with requests.Session() as client:
-        first = client.get(
-            VPLINK_QUICKLINK_ENDPOINT,
-            params={"api": VPLINK_API_KEY, "url": destination_url},
-            timeout=20,
-            allow_redirects=False,
-        )
-        if first.is_redirect:
-            location = first.headers.get("Location", "")
-            return urljoin(first.url, location) if location else ""
-        if not first.ok:
-            raise RuntimeError(f"VPLINK initial request returned HTTP {first.status_code}")
-
-        parser = _QuickLinkFormParser()
-        parser.feed(first.text or "")
-        if not parser.action:
-            # Some API responses return a URL directly instead of a form.
-            try:
-                data = first.json()
-                if isinstance(data, dict):
-                    direct = data.get("shortenedUrl") or data.get("short_url") or data.get("shortUrl") or data.get("url")
-                    if isinstance(direct, str) and direct.startswith(("https://", "http://")):
-                        return direct
-            except ValueError:
-                pass
-            match = re.search(r'https?://[^\s\"\'<>]+', first.text or "")
-            return match.group(0).rstrip("),.;") if match else ""
-
-        form_url = urljoin(first.url, parser.action)
-        method = parser.method.upper()
-        if method == "POST":
-            result = client.post(form_url, data=parser.fields, timeout=20, allow_redirects=False)
-        else:
-            result = client.get(form_url, params=parser.fields, timeout=20, allow_redirects=False)
-
-        if result.is_redirect:
-            location = result.headers.get("Location", "")
-            return urljoin(result.url, location) if location else ""
-        if not result.ok:
-            raise RuntimeError(f"VPLINK form submission returned HTTP {result.status_code}")
-
-        # Keep the exact post-submit response shape in Railway logs so the
-        # next parser change is based on VPLINK's real response, not guesses.
-        app.logger.warning(
-            "VPLINK form response diagnostic: status=%s content_type=%s location=%s body=%s",
-            result.status_code,
-            result.headers.get("Content-Type", ""),
-            _safe_upstream_preview(result.headers.get("Location", "")),
-            _safe_upstream_preview(result.text),
-        )
-
-        try:
-            data = result.json()
-            if isinstance(data, dict):
-                direct = data.get("shortenedUrl") or data.get("short_url") or data.get("shortUrl") or data.get("url")
-                if isinstance(direct, str) and direct.startswith(("https://", "http://")):
-                    return direct
-        except ValueError:
-            pass
-        match = re.search(r'https?://[^\s\"\'<>]+', result.text or "")
-        return match.group(0).rstrip("),.;") if match else ""
+    """Automatic VPLINK conversion is intentionally disabled until its official API is verified."""
+    raise RuntimeError("Automatic VPLINK conversion is not configured. Use Manual Convert in Admin Panel.")
 
 
 def _safe_upstream_preview(value):
@@ -183,6 +98,16 @@ def init_user_db():
                 target_user_id INTEGER NOT NULL,
                 amount INTEGER NOT NULL,
                 note TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS credit_activity_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                link_id INTEGER,
+                event TEXT NOT NULL,
+                status TEXT NOT NULL,
+                message TEXT,
                 created_at TEXT NOT NULL
             )
         """)
@@ -343,12 +268,23 @@ def current_user():
     return jsonify(status="success", username=row["username"], credits=int(row["credits"] or 0))
 
 
-def _create_credit_for_user(tcp_user_id):
-    """Create a unique claim and attempt VPLINK generation; return a safe result."""
+def _credit_activity(event, status, message="", link_id=None):
+    created_at = datetime.now(timezone.utc).isoformat()
+    safe_message = _safe_upstream_preview(message)[:500]
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO credit_activity_logs (link_id, event, status, message, created_at) VALUES (?, ?, ?, ?, ?)",
+            (link_id, str(event)[:80], str(status)[:30], safe_message, created_at),
+        )
+    app.logger.info("CREDIT_ACTIVITY event=%s status=%s link_id=%s message=%s",
+                    event, status, link_id, safe_message)
+
+
+def _create_claim_for_user(tcp_user_id):
+    """Create a credit claim only; VPLINK conversion is a separate admin action."""
     created_at = datetime.now(timezone.utc).isoformat()
     claim_id = None
     claim_url = None
-    short_url = None
     try:
         response = requests.post(
             CREDIT_SITE_URL + "/api/claim/create",
@@ -364,24 +300,24 @@ def _create_credit_for_user(tcp_user_id):
             raise RuntimeError("Credit claim service rejected the request.")
         claim_id = str(payload.get("claimId") or "")
         claim_url = str(payload["url"])
-        short_url = _vplink_short_url(claim_url)
-        if not short_url or not short_url.startswith(("https://", "http://")):
-            raise RuntimeError("VPLINK did not return a usable short URL.")
-        status = "SUCCESS"
+        status = "PENDING_VPLINK"
         error = None
     except Exception as exc:
         status = "FAILED"
         error = _safe_upstream_preview(exc)[:300]
-        app.logger.warning("Credit link generation failed for user_id=%s: %s", tcp_user_id, error)
+        app.logger.warning("Credit claim creation failed for user_id=%s: %s", tcp_user_id, error)
     with get_db() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """INSERT INTO credit_link_logs
                (tcp_user_id, claim_id, claim_url, vplink_url, status, error, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (int(tcp_user_id), claim_id, claim_url, short_url, status, error, created_at),
+               VALUES (?, ?, ?, NULL, ?, ?, ?)""",
+            (int(tcp_user_id), claim_id, claim_url, status, error, created_at),
         )
-    return {"status": status.lower(), "claimId": claim_id, "claimUrl": claim_url,
-            "url": short_url, "error": error}
+        link_id = cursor.lastrowid
+    _credit_activity("CLAIM_GENERATE", "SUCCESS" if claim_url else "FAILED",
+                     "Claim link created" if claim_url else (error or "Claim creation failed"), link_id)
+    return {"status": "success" if claim_url else "failed", "id": link_id,
+            "claimId": claim_id, "claimUrl": claim_url, "error": error}
 
 
 @app.post("/api/admin/credit")
@@ -409,13 +345,17 @@ def admin_credit_management():
                    FROM credit_admin_audit a LEFT JOIN users u ON u.id=a.target_user_id
                    ORDER BY a.id DESC LIMIT 100"""
             ).fetchall()
+            activity = conn.execute(
+                "SELECT id, link_id, event, status, message, created_at FROM credit_activity_logs ORDER BY id DESC LIMIT 100"
+            ).fetchall()
         return jsonify(
             status="success",
-            vplink={"configured": bool(VPLINK_API_KEY), "endpoint": VPLINK_QUICKLINK_ENDPOINT},
+            vplink={"configured": False, "mode": "manual", "auto_available": False},
             credit_service={"configured": bool(CREDIT_SHARED_SECRET), "site": CREDIT_SITE_URL},
             users=[dict(row) for row in users],
             links=[dict(row) for row in links],
             audits=[dict(row) for row in audits],
+            activity=[dict(row) for row in activity],
         )
 
     if action == "grant":
@@ -444,8 +384,8 @@ def admin_credit_management():
                        username=target["username"], credits=int(updated["credits"]))
 
     if action == "generate":
-        if not CREDIT_SHARED_SECRET or not VPLINK_API_KEY:
-            return jsonify(status="error", message="Credit service secret or VPLINK API key is not configured."), 503
+        if not CREDIT_SHARED_SECRET:
+            return jsonify(status="error", message="Credit service secret is not configured."), 503
         try:
             target_id = int(data.get("user_id"))
         except (TypeError, ValueError):
@@ -454,12 +394,39 @@ def admin_credit_management():
             target = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
         if not target:
             return jsonify(status="error", message="User not found."), 404
-        result = _create_credit_for_user(target_id)
+        result = _create_claim_for_user(target_id)
         if result["status"] != "success":
-            return jsonify(status="error", message=result["error"] or "Link generation failed.",
+            return jsonify(status="error", message=result["error"] or "Claim generation failed.",
                            claimId=result["claimId"]), 502
-        return jsonify(status="success", username=target["username"],
-                       claimId=result["claimId"], claimUrl=result["claimUrl"], url=result["url"])
+        return jsonify(status="success", linkId=result["id"], username=target["username"],
+                       claimId=result["claimId"], claimUrl=result["claimUrl"],
+                       message="Claim created. Convert it manually in VPLINK, then save the short URL here.")
+
+    if action == "save_conversion":
+        try:
+            link_id = int(data.get("link_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Select a valid claim link."), 400
+        short_url = str(data.get("vplink_url") or "").strip()
+        from urllib.parse import urlparse
+        parsed = urlparse(short_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return jsonify(status="error", message="Enter the full VPLINK short URL (https://...)."), 400
+        with get_db() as conn:
+            link = conn.execute("SELECT id FROM credit_link_logs WHERE id=?", (link_id,)).fetchone()
+            if not link:
+                return jsonify(status="error", message="Claim link not found."), 404
+            conn.execute("UPDATE credit_link_logs SET vplink_url=?, status='CONVERTED', error=NULL WHERE id=?",
+                         (short_url, link_id))
+        _credit_activity("VPLINK_MANUAL_CONVERT", "SUCCESS", "Admin saved converted URL: " + short_url, link_id)
+        return jsonify(status="success", message="VPLINK URL saved.", url=short_url)
+
+    if action == "auto_convert":
+        _credit_activity("VPLINK_AUTO_CONVERT", "BLOCKED",
+                         "Automatic conversion is disabled until the official VPLINK API details are configured.")
+        return jsonify(status="error",
+                       message="Auto Convert is not active yet: official VPLINK API endpoint/documentation is required."), 503
+
 
     return jsonify(status="error", message="Unknown credit action."), 400
 
@@ -469,13 +436,14 @@ def admin_credit_management():
 def create_credit_link():
     if not CREDIT_SHARED_SECRET:
         return jsonify(status="error", message="Credit link is not configured on the server."), 503
-    if not VPLINK_API_KEY:
-        return jsonify(status="error", message="VPLINK_API_KEY is missing from the server environment."), 503
-    result = _create_credit_for_user(int(session["user_id"]))
+    result = _create_claim_for_user(int(session["user_id"]))
     if result["status"] != "success":
-        return jsonify(status="error", message=result["error"] or "VPLINK link generation failed.",
+        return jsonify(status="error", message=result["error"] or "Credit link generation failed.",
                        claimId=result["claimId"]), 502
-    return jsonify(status="success", url=result["url"], claimId=result["claimId"])
+    return jsonify(status="success", url=result["claimUrl"], claimId=result["claimId"],
+                    message="Claim link created. VPLINK conversion is admin-managed.")
+
+
 
 
 @app.get("/api/proxy_guild")
