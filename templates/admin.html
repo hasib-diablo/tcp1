@@ -91,7 +91,7 @@
                 </div>
                 <div class="grid md:grid-cols-2 gap-2 mb-3">
                     <input id="coupon-credits" type="number" min="1" max="100000" value="4" placeholder="Credits per coupon" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
-                    <input id="coupon-count" type="number" min="1" max="20" value="1" placeholder="Quantity (1–20)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                    <input id="coupon-quantity" type="number" min="1" max="20" value="1" placeholder="Quantity (1–20)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
                 </div>
                 <button onclick="generateCoupons()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">GENERATE + AUTO CONVERT TO VPLINK</button>
                 <p id="coupon-generate-status" class="text-xs text-gray-300 mt-2"></p>
@@ -308,28 +308,9 @@
             } catch(e) { out.textContent = e.message; showMsg('CLAIM GENERATION FAILED'); await loadCreditAdmin(); }
         }
 
-        async function saveManualConversion() {
-            const link_id = document.getElementById('convert-link-id').value;
-            const vplink_url = document.getElementById('manual-vplink-url').value.trim();
-            if (!link_id || !vplink_url) return showMsg('SELECT CLAIM AND PASTE VPLINK URL');
-            try {
-                const d = await creditAdminRequest({action:'save_conversion', link_id, vplink_url});
-                showMsg(d.message || 'VPLINK URL SAVED');
-                document.getElementById('manual-vplink-url').value = '';
-                await loadCreditAdmin();
-            } catch(e) { showMsg(e.message); }
-        }
-
-        async function tryAutoConvert() {
-            try { await creditAdminRequest({action:'auto_convert'}); }
-            catch(e) { showMsg(e.message); }
-            await loadCreditAdmin();
-        }
-
-
         async function generateCoupons() {
             const credits = document.getElementById('coupon-credits').value || 4;
-            const count = document.getElementById('coupon-count').value || 1;
+            const count = document.getElementById('coupon-quantity').value || 1;
             const status = document.getElementById('coupon-generate-status');
             status.textContent = 'Generating coupons and converting through VPlink…';
             try {
