@@ -111,6 +111,29 @@ def init_user_db():
                 created_at TEXT NOT NULL
             )
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS coupons (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                credits INTEGER NOT NULL,
+                max_uses INTEGER NOT NULL DEFAULT 1,
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS coupon_redemptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                coupon_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                credits_awarded INTEGER NOT NULL,
+                redeemed_at TEXT NOT NULL,
+                UNIQUE(coupon_id, user_id),
+                FOREIGN KEY(coupon_id) REFERENCES coupons(id),
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
         # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
         if PANEL_USER and PANEL_PASS:
             existing = conn.execute(
@@ -348,6 +371,15 @@ def admin_credit_management():
             activity = conn.execute(
                 "SELECT id, link_id, event, status, message, created_at FROM credit_activity_logs ORDER BY id DESC LIMIT 100"
             ).fetchall()
+            coupons = conn.execute(
+                """SELECT c.id, c.code, c.credits, c.max_uses, c.active, c.created_at,
+                          COUNT(r.id) AS used_count,
+                          GROUP_CONCAT(u.username, ', ') AS redeemed_by
+                   FROM coupons c
+                   LEFT JOIN coupon_redemptions r ON r.coupon_id=c.id
+                   LEFT JOIN users u ON u.id=r.user_id
+                   GROUP BY c.id ORDER BY c.id DESC"""
+            ).fetchall()
         return jsonify(
             status="success",
             vplink={"configured": False, "mode": "manual", "auto_available": False},
@@ -356,7 +388,60 @@ def admin_credit_management():
             links=[dict(row) for row in links],
             audits=[dict(row) for row in audits],
             activity=[dict(row) for row in activity],
+            coupons=[dict(row) for row in coupons],
         )
+
+    if action == "create_coupon":
+        code = re.sub(r"\\s+", "", str(data.get("code") or "")).upper()
+        try:
+            credits = int(data.get("credits"))
+            max_uses = int(data.get("max_uses", 1))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Enter valid credit amount and maximum uses."), 400
+        if not re.fullmatch(r"[A-Z0-9_-]{4,32}", code):
+            return jsonify(status="error", message="Coupon code must be 4–32 characters (A-Z, 0-9, _ or -)."), 400
+        if not (1 <= credits <= 100000 and 1 <= max_uses <= 100000):
+            return jsonify(status="error", message="Credits and maximum uses must be between 1 and 100000."), 400
+        try:
+            with get_db() as conn:
+                conn.execute(
+                    "INSERT INTO coupons (code, credits, max_uses, active, created_at) VALUES (?, ?, ?, 1, ?)",
+                    (code, credits, max_uses, datetime.now(timezone.utc).isoformat()),
+                )
+        except sqlite3.IntegrityError:
+            return jsonify(status="error", message="That coupon code already exists."), 409
+        _credit_activity("COUPON_CREATE", "SUCCESS", f"Coupon {code} created for {credits} credits; max uses {max_uses}.")
+        return jsonify(status="success", message=f"Coupon {code} created.", code=code)
+
+    if action == "toggle_coupon":
+        try:
+            coupon_id = int(data.get("coupon_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Invalid coupon."), 400
+        with get_db() as conn:
+            coupon = conn.execute("SELECT id, code, active FROM coupons WHERE id=?", (coupon_id,)).fetchone()
+            if not coupon:
+                return jsonify(status="error", message="Coupon not found."), 404
+            new_active = 0 if coupon["active"] else 1
+            conn.execute("UPDATE coupons SET active=? WHERE id=?", (new_active, coupon_id))
+        _credit_activity("COUPON_STATUS", "SUCCESS", f"Coupon {coupon['code']} {'enabled' if new_active else 'disabled'}.")
+        return jsonify(status="success", message="Coupon " + ("enabled." if new_active else "disabled."))
+
+    if action == "delete_coupon":
+        try:
+            coupon_id = int(data.get("coupon_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Invalid coupon."), 400
+        with get_db() as conn:
+            coupon = conn.execute("SELECT id, code FROM coupons WHERE id=?", (coupon_id,)).fetchone()
+            if not coupon:
+                return jsonify(status="error", message="Coupon not found."), 404
+            used = conn.execute("SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?", (coupon_id,)).fetchone()["n"]
+            if used:
+                return jsonify(status="error", message="This coupon has redemptions. Disable it instead of deleting it."), 409
+            conn.execute("DELETE FROM coupons WHERE id=?", (coupon_id,))
+        _credit_activity("COUPON_DELETE", "SUCCESS", f"Unused coupon {coupon['code']} deleted.")
+        return jsonify(status="success", message="Unused coupon deleted.")
 
     if action == "grant":
         try:
@@ -429,6 +514,51 @@ def admin_credit_management():
 
 
     return jsonify(status="error", message="Unknown credit action."), 400
+
+
+@app.post("/api/coupon/redeem")
+@api_login_required
+def redeem_coupon():
+    data = request.get_json(silent=True) or {}
+    code = re.sub(r"\\s+", "", str(data.get("code") or "")).upper()
+    if not re.fullmatch(r"[A-Z0-9_-]{4,32}", code):
+        return jsonify(status="error", message="Enter a valid coupon code."), 400
+    user_id = int(session["user_id"])
+    try:
+        with get_db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            coupon = conn.execute(
+                "SELECT id, code, credits, max_uses, active FROM coupons WHERE code=? COLLATE NOCASE",
+                (code,),
+            ).fetchone()
+            if not coupon:
+                return jsonify(status="error", message="Invalid coupon code."), 404
+            if not coupon["active"]:
+                return jsonify(status="error", message="This coupon is disabled."), 400
+            already = conn.execute(
+                "SELECT id FROM coupon_redemptions WHERE coupon_id=? AND user_id=?",
+                (coupon["id"], user_id),
+            ).fetchone()
+            if already:
+                return jsonify(status="error", message="You have already redeemed this coupon."), 409
+            used = conn.execute(
+                "SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?",
+                (coupon["id"],),
+            ).fetchone()["n"]
+            if used >= coupon["max_uses"]:
+                return jsonify(status="error", message="This coupon has already been fully used."), 409
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                "INSERT INTO coupon_redemptions (coupon_id, user_id, credits_awarded, redeemed_at) VALUES (?, ?, ?, ?)",
+                (coupon["id"], user_id, coupon["credits"], now),
+            )
+            conn.execute("UPDATE users SET credits=credits+? WHERE id=?", (coupon["credits"], user_id))
+            updated = conn.execute("SELECT credits FROM users WHERE id=?", (user_id,)).fetchone()
+    except sqlite3.IntegrityError:
+        return jsonify(status="error", message="This coupon has already been redeemed by this account."), 409
+    _credit_activity("COUPON_REDEEM", "SUCCESS", f"Coupon {coupon['code']} redeemed by user_id={user_id}; +{coupon['credits']} credits.")
+    return jsonify(status="success", message=f"Coupon redeemed! {coupon['credits']} credits added.",
+                   awarded=int(coupon["credits"]), credits=int(updated["credits"]))
 
 
 @app.post("/api/credit-link")
