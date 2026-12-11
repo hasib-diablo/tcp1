@@ -19,6 +19,15 @@ from pathlib import Path
 
 def load_bot_credentials():
     """Read bot_uid and bot_password from bot.txt beside main.py."""
+    env_uid = os.environ.get("BOT_UID", "").strip()
+    env_password = os.environ.get("BOT_PASSWORD", "")
+    if env_uid or env_password:
+        if not env_uid or not env_password:
+            raise ValueError("Both BOT_UID and BOT_PASSWORD environment variables are required.")
+        if not env_uid.isdigit():
+            raise ValueError("BOT_UID must contain digits only.")
+        return env_uid, env_password
+
     config_path = Path(__file__).resolve().with_name("bot.txt")
     if not config_path.is_file():
         raise FileNotFoundError(
@@ -168,7 +177,12 @@ async def MaiiiinE():
         )
     )
 
-    await ready_event.wait()
+    try:
+        await asyncio.wait_for(ready_event.wait(), timeout=45)
+    except asyncio.TimeoutError:
+        t1.cancel()
+        await asyncio.gather(t1, return_exceptions=True)
+        raise RuntimeError("Chat server did not become ready within 45 seconds.")
     log("OK", "Chat server connected successfully।")
 
     await asyncio.sleep(1)
@@ -294,36 +308,47 @@ async def _handle_health_request(reader, writer):
 
 
 async def start_health_server():
-    port = int(os.getenv("PORT", "25491"))
+    # A dashboard-spawned child sets BOT_HEALTH_PORT=0 because app.py
+    # already owns Railway's PORT. A standalone bot binds Railway's PORT.
+    configured_port = os.getenv("BOT_HEALTH_PORT")
+    if configured_port == "0":
+        return None
+
+    port = int(configured_port or os.getenv("PORT", "25491"))
     server = await asyncio.start_server(
         _handle_health_request, "0.0.0.0", port
     )
-    log("OK", f"BotHosting health server listening on 0.0.0.0:{port}")
+    log("OK", f"Bot health endpoint listening on 0.0.0.0:{port}")
     return server
 
 
-async def StarTinG():
+async def _run_bot_forever():
     attempt = 0
-    # The web dashboard (app.py) owns Railway's PORT. The bot subprocess
-    # must not bind the same port or it will fail with "address already in use".
     while True:
         attempt += 1
-
         try:
             log("BOT", f"Session #{attempt} starting ...")
             await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
-
+            # MaiiiinE can return after a failed login or a disconnected TCP session.
+            await asyncio.sleep(10)
         except asyncio.TimeoutError:
-            log("WARN", "Session ended. Restarting ...")
+            log("WARN", "Session time limit reached. Restarting ...")
             await asyncio.sleep(3)
-
         except KeyboardInterrupt:
             log("WARN", "Bot has been stopped।")
-            sys.exit(0)
-
+            raise
         except Exception as e:
-            log("ERROR", f"Error: {e}")
-            await asyncio.sleep(5)
+            log("ERROR", f"Session error: {e}")
+            await asyncio.sleep(10)
+
+
+async def StarTinG():
+    health_server = await start_health_server()
+    if health_server is None:
+        await _run_bot_forever()
+    else:
+        async with health_server:
+            await _run_bot_forever()
 
 
 if __name__ == '__main__':
