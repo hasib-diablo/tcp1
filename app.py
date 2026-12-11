@@ -164,6 +164,28 @@ def init_user_db():
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "credits" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN credits INTEGER NOT NULL DEFAULT 0")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS credit_link_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                tcp_user_id INTEGER NOT NULL,
+                claim_id TEXT,
+                claim_url TEXT,
+                vplink_url TEXT,
+                status TEXT NOT NULL,
+                error TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS credit_admin_audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                admin_user TEXT NOT NULL,
+                target_user_id INTEGER NOT NULL,
+                amount INTEGER NOT NULL,
+                note TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
         # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
         if PANEL_USER and PANEL_PASS:
             existing = conn.execute(
@@ -330,18 +352,16 @@ def current_user():
     return jsonify(status="success", username=row["username"], credits=int(row["credits"] or 0))
 
 
-@app.post("/api/credit-link")
-@api_login_required
-def create_credit_link():
-    """Create a fresh claim URL and return its VPLINK QuickLink short URL."""
-    if not CREDIT_SHARED_SECRET:
-        return jsonify(status="error", message="Credit link is not configured on the server."), 503
-    if not VPLINK_API_KEY:
-        return jsonify(status="error", message="VPLINK_API_KEY is missing from the server environment."), 503
+def _create_credit_for_user(tcp_user_id):
+    """Create a unique claim and attempt VPLINK generation; return a safe result."""
+    created_at = datetime.now(timezone.utc).isoformat()
+    claim_id = None
+    claim_url = None
+    short_url = None
     try:
         response = requests.post(
             CREDIT_SITE_URL + "/api/claim/create",
-            json={"tcpUserId": int(session["user_id"])},
+            json={"tcpUserId": int(tcp_user_id)},
             headers={"X-TCP-Credit-Secret": CREDIT_SHARED_SECRET},
             timeout=15,
         )
@@ -350,33 +370,121 @@ def create_credit_link():
         except ValueError:
             payload = {}
         if not response.ok or not isinstance(payload, dict) or not payload.get("ok") or not payload.get("url"):
-            app.logger.warning(
-                "Credit claim API rejected request: status=%s content_type=%s body=%s",
-                response.status_code,
-                response.headers.get("Content-Type", ""),
-                _safe_upstream_preview(response.text),
-            )
-            return jsonify(status="error", message="Could not create a claim ID. Check the Railway logs."), 502
+            raise RuntimeError("Credit claim service rejected the request.")
+        claim_id = str(payload.get("claimId") or "")
+        claim_url = str(payload["url"])
+        short_url = _vplink_short_url(claim_url)
+        if not short_url or not short_url.startswith(("https://", "http://")):
+            raise RuntimeError("VPLINK did not return a usable short URL.")
+        status = "SUCCESS"
+        error = None
+    except Exception as exc:
+        status = "FAILED"
+        error = _safe_upstream_preview(exc)[:300]
+        app.logger.warning("Credit link generation failed for user_id=%s: %s", tcp_user_id, error)
+    with get_db() as conn:
+        conn.execute(
+            """INSERT INTO credit_link_logs
+               (tcp_user_id, claim_id, claim_url, vplink_url, status, error, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (int(tcp_user_id), claim_id, claim_url, short_url, status, error, created_at),
+        )
+    return {"status": status.lower(), "claimId": claim_id, "claimUrl": claim_url,
+            "url": short_url, "error": error}
 
-        # VPLINK returns a hidden HTML form; submit that form using the same
-        # cookie session, then capture the short URL from its redirect/response.
+
+@app.post("/api/admin/credit")
+@api_login_required
+def admin_credit_management():
+    data = request.get_json(silent=True) or {}
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    action = str(data.get("action") or "overview").lower()
+
+    if action == "overview":
+        with get_db() as conn:
+            users = conn.execute(
+                "SELECT id, username, role, credits, created_at FROM users ORDER BY id DESC"
+            ).fetchall()
+            links = conn.execute(
+                """SELECT l.id, l.tcp_user_id, u.username, l.claim_id, l.claim_url,
+                          l.vplink_url, l.status, l.error, l.created_at
+                   FROM credit_link_logs l LEFT JOIN users u ON u.id=l.tcp_user_id
+                   ORDER BY l.id DESC LIMIT 100"""
+            ).fetchall()
+            audits = conn.execute(
+                """SELECT a.id, a.admin_user, a.target_user_id, u.username,
+                          a.amount, a.note, a.created_at
+                   FROM credit_admin_audit a LEFT JOIN users u ON u.id=a.target_user_id
+                   ORDER BY a.id DESC LIMIT 100"""
+            ).fetchall()
+        return jsonify(
+            status="success",
+            vplink={"configured": bool(VPLINK_API_KEY), "endpoint": VPLINK_QUICKLINK_ENDPOINT},
+            credit_service={"configured": bool(CREDIT_SHARED_SECRET), "site": CREDIT_SITE_URL},
+            users=[dict(row) for row in users],
+            links=[dict(row) for row in links],
+            audits=[dict(row) for row in audits],
+        )
+
+    if action == "grant":
         try:
-            short_url = _vplink_short_url(payload["url"])
-        except (requests.RequestException, RuntimeError, ValueError) as exc:
-            app.logger.warning("VPLINK QuickLink handshake failed: %s", _safe_upstream_preview(exc))
-            return jsonify(status="error", message="VPLINK QuickLink request failed. Check the Railway logs."), 502
-
-        if not isinstance(short_url, str) or not short_url.strip().startswith(("https://", "http://")):
-            app.logger.warning(
-                "VPLINK returned no usable short URL after form submission. Check the VPLINK response format."
+            target_id = int(data.get("user_id"))
+            amount = int(data.get("amount"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Valid user ID and credit amount are required."), 400
+        if target_id <= 0 or amount <= 0 or amount > 100000:
+            return jsonify(status="error", message="Credit amount must be between 1 and 100000."), 400
+        note = str(data.get("note") or "").strip()[:200]
+        admin_name = str(session.get("username") or "admin")
+        with get_db() as conn:
+            target = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
+            if not target:
+                return jsonify(status="error", message="User not found."), 404
+            conn.execute("UPDATE users SET credits = credits + ? WHERE id=?", (amount, target_id))
+            conn.execute(
+                """INSERT INTO credit_admin_audit
+                   (admin_user, target_user_id, amount, note, created_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (admin_name, target_id, amount, note, datetime.now(timezone.utc).isoformat()),
             )
-            return jsonify(status="error", message="VPLINK did not return a short URL after form submission."), 502
-        short_url = short_url.strip()
+            updated = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()
+        return jsonify(status="success", message=f"Added {amount} credits to {target['username']}.",
+                       username=target["username"], credits=int(updated["credits"]))
 
-        return jsonify(status="success", url=short_url, claimId=payload.get("claimId"))
-    except (requests.RequestException, ValueError, TypeError) as exc:
-        app.logger.warning("Credit/VPLINK request failed: %s", exc)
-        return jsonify(status="error", message="Credit link service is temporarily unavailable."), 502
+    if action == "generate":
+        if not CREDIT_SHARED_SECRET or not VPLINK_API_KEY:
+            return jsonify(status="error", message="Credit service secret or VPLINK API key is not configured."), 503
+        try:
+            target_id = int(data.get("user_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Select a valid user."), 400
+        with get_db() as conn:
+            target = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
+        if not target:
+            return jsonify(status="error", message="User not found."), 404
+        result = _create_credit_for_user(target_id)
+        if result["status"] != "success":
+            return jsonify(status="error", message=result["error"] or "Link generation failed.",
+                           claimId=result["claimId"]), 502
+        return jsonify(status="success", username=target["username"],
+                       claimId=result["claimId"], claimUrl=result["claimUrl"], url=result["url"])
+
+    return jsonify(status="error", message="Unknown credit action."), 400
+
+
+@app.post("/api/credit-link")
+@api_login_required
+def create_credit_link():
+    if not CREDIT_SHARED_SECRET:
+        return jsonify(status="error", message="Credit link is not configured on the server."), 503
+    if not VPLINK_API_KEY:
+        return jsonify(status="error", message="VPLINK_API_KEY is missing from the server environment."), 503
+    result = _create_credit_for_user(int(session["user_id"]))
+    if result["status"] != "success":
+        return jsonify(status="error", message=result["error"] or "VPLINK link generation failed.",
+                       claimId=result["claimId"]), 502
+    return jsonify(status="success", url=result["url"], claimId=result["claimId"])
 
 
 @app.get("/api/proxy_guild")
