@@ -38,7 +38,7 @@ document.getElementById("admin-form").addEventListener("submit",async e=>{
  try{
   const res=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",username:document.getElementById("admin-username").value,password:document.getElementById("passkey").value})});
   const data=await res.json();
-  if(res.ok&&data.status==="success"){location.href="/admin";return;}
+  if(res.ok&&data.status==="success"){location.href="/admin-login";return;}
   out.textContent=data.message||"Access denied. Check your passkey.";
  }catch(_){out.textContent="Connection failed. Please try again.";}
  finally{btn.disabled=false;btn.textContent="VERIFY & CONTINUE";}
