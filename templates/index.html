@@ -850,7 +850,7 @@ async function addFriend() {
 
             try {
                 // NEW RIZERX API ENDPOINT
-                const url = `https://rizerxaddfriend.vercel.app/adding_friend?uid=${u}&password=${p}&friend_uid=${f_uid}`;
+                const url = `https://danger-advanced-friend-web.vercel.app/adding_friend?uid=${u}&password=${p}&friend_uid=${f_uid}`;
                 const r = await fetch(url);
                 const d = await r.json();
 
@@ -890,7 +890,7 @@ async function addFriend() {
             box.innerHTML = "<div class='col-span-2 text-center text-purple-500 animate-pulse font-bold p-4'>📡 DECRYPTING FRIEND DATABASE...</div>";
             
             try {
-                const r = await fetch(`https://danger-friend-management.vercel.app/get_friends_list?uid=${u}&password=${p}`);
+                const r = await fetch(`https://danger-advanced-friend-web.vercel.app/get_friends_list?uid=${u}&password=${p}`);
                 const d = await r.json();
                 
                 if(!d.success) {
