@@ -683,14 +683,14 @@ def _normalize_coupon_input(value):
     raw = str(value or "").strip()
     if not raw:
         return ""
-    candidate = raw
-    if re.match(r"^https?://", candidate, re.I):
-        candidate = re.sub(r"^https?://", "", candidate, flags=re.I)
+    has_scheme = bool(re.match(r"^https?://", raw, re.I))
+    candidate = re.sub(r"^https?://", "", raw, flags=re.I) if has_scheme else raw
     candidate = candidate.rstrip("/")
     domain = re.fullmatch(r"([A-Z0-9_-]{4,64})\.com", candidate, re.I)
     if domain:
         return domain.group(1).upper()
-    if "://" in candidate or "/" in candidate or "." in candidate:
+    # A URL must include the exact .com suffix; only a bare code may omit it.
+    if has_scheme or "://" in candidate or "/" in candidate or "." in candidate:
         return ""
     code = candidate.upper()
     return code if re.fullmatch(r"[A-Z0-9_-]{4,64}", code) else ""
