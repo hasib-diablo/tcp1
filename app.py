@@ -528,10 +528,11 @@ def admin_credit_management():
                         failures.append({"code": code, "error": _safe_upstream_preview(exc)[:180]})
         _credit_activity("COUPON_AUTO_CREATE", "SUCCESS" if generated else "FAILED",
                          f"{len(generated)} coupon(s) converted through VPlink; {len(failures)} failed.")
-        return jsonify(status="success" if generated else "error",
+        import_ok = bool(generated) or (action == "import_coupons" and not failures and not invalid)
+        return jsonify(status="success" if import_ok else "error",
                        message=f"{len(generated)} coupon(s) created and added to Task Pool.",
                        generated=generated, added=len(generated), failed=failures,
-                       duplicates=duplicates, invalid=invalid), (200 if generated else 502)
+                       duplicates=duplicates, invalid=invalid), (200 if import_ok else 502)
 
     if action == "create_coupon":
         code = str(data.get("code") or "").replace(" ", "").upper()
