@@ -601,6 +601,7 @@ def admin_credit_management():
             used = conn.execute("SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?", (coupon_id,)).fetchone()["n"]
             if used:
                 return jsonify(status="error", message="This coupon has redemptions. Disable it instead of deleting it."), 409
+            conn.execute("DELETE FROM coupon_task_links WHERE coupon_id=?", (coupon_id,))
             conn.execute("DELETE FROM coupons WHERE id=?", (coupon_id,))
         _credit_activity("COUPON_DELETE", "SUCCESS", f"Unused coupon {coupon['code']} deleted.")
         return jsonify(status="success", message="Unused coupon deleted.")
