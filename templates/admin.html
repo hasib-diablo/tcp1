@@ -93,6 +93,29 @@
             #main-ui > section { max-height: 44vh !important; }
         }
 
+    
+        /* Refined admin workspace theme */
+        body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: radial-gradient(ellipse at 50% -20%, #24113d 0%, #0b0912 52%, #07070b 100%); }
+        .glass { background: linear-gradient(145deg, rgba(25,18,38,.97), rgba(12,11,18,.97)); border-color: rgba(168,85,247,.22); border-radius: 17px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+        header { flex-shrink: 0; box-shadow: 0 8px 25px rgba(0,0,0,.2); }
+        .main-container { width: min(100% - 32px, 1580px); gap: 18px; padding: 18px 12px; }
+        #file-explorer-toggle { border-radius: 12px; box-shadow: 0 8px 22px rgba(126,34,206,.18); }
+        #main-ui > section { border-radius: 18px; }
+        #main-ui > section > div, #main-ui .bg-black\/40 { border-radius: 13px; }
+        button, input, select, textarea { border-radius: 10px; }
+        button { transition: filter .18s ease, transform .18s ease; }
+        button:hover { filter: brightness(1.12); }
+        @media (max-width: 768px) {
+            .main-container { padding: 12px; gap: 12px; }
+            #main-ui > section { padding: 14px !important; }
+        }
+        @media (max-width: 640px) {
+            .main-container { padding: 9px; }
+            #file-explorer-toggle { border-radius: 12px; }
+            .file-sidebar { border-radius: 14px; }
+            .editor-area { border-radius: 14px; }
+        }
+
     </style>
 </head>
 <body>
