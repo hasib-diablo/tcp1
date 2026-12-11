@@ -74,6 +74,19 @@
             .overflow-x-auto { max-width: 100%; }
             #toast { width: calc(100% - 28px); text-align: center; }
         }
+        /* Full-height admin panel: use the page scroll, not a half-screen card */
+        @media (min-width: 641px) {
+            body { height: 100dvh; min-height: 100dvh; overflow: hidden; }
+            .main-container { overflow-y: auto; overflow-x: hidden; }
+            #main-ui > section {
+                max-height: none !important;
+                min-height: calc(100dvh - 145px) !important;
+                overflow-y: visible !important;
+                flex-shrink: 0;
+            }
+            #file-workspace.open { flex: 0 0 auto; min-height: 65vh; }
+        }
+
         @media (min-width: 641px) and (max-width: 1024px) {
             .main-container { width: 100%; }
             .file-sidebar { width: 240px; min-width: 210px; }
