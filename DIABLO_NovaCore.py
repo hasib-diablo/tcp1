@@ -2315,8 +2315,6 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FF9F43]/joke             [00CEC9]Get a joke in English
 [6F1E51]/joke bn          [54A0FF]Get a joke in Bengali
 [27AE60]/joke hi          [F1C40F]Get a joke in Hindi
-[FF9F43]/msg              [00CEC9]Joke command alias
-[6F1E51]/mg               [54A0FF]Joke command alias
 [FFFFFF]Each joke includes a setup and punchline.
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🛡️  A D M I N  &  C O N T R O L
@@ -2740,7 +2738,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     except Exception as e:
                         print(f"Sad error: {e}")
 
-                elif inPuTMsG.strip().lower().split(maxsplit=1)[0] in ('/joke', '/msg', '/mg'):
+                elif inPuTMsG.strip().lower().split(maxsplit=1)[0] == '/joke':
                     parts = inPuTMsG.strip().lower().split(maxsplit=1)
                     language = "en"
                     if len(parts) > 1:
