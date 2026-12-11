@@ -1282,25 +1282,73 @@ async def _diablo_api_json(url, params=None):
                 return False, "API returned invalid JSON"
 
 
-async def get_freefire_dare_api():
-    """Fetch a Free Fire dare and return only dare, penalty, and difficulty."""
+async def _translate_dare_text(text, target_language):
+    """Translate API-provided English dare text for bn/hi commands."""
+    text = str(text or "").strip()
+    if not text or target_language == "en":
+        return text
+
+    params = {
+        "client": "gtx",
+        "sl": "en",
+        "tl": target_language,
+        "dt": "t",
+        "q": text,
+    }
+    ok, data = await _diablo_api_json(
+        "https://translate.googleapis.com/translate_a/single", params
+    )
+    if not ok or not isinstance(data, list) or not data or not isinstance(data[0], list):
+        raise RuntimeError("Translation service is temporarily unavailable.")
+
+    translated = "".join(
+        str(part[0]) for part in data[0]
+        if isinstance(part, list) and part and part[0]
+    ).strip()
+    if not translated:
+        raise RuntimeError("Translation service returned empty text.")
+    return translated
+
+
+async def get_freefire_dare_api(language="en"):
+    """Fetch a Free Fire dare and return a clean localized message."""
+    language = str(language or "en").strip().lower()
+    if language not in ("en", "bn", "hi"):
+        return False, "Unsupported language. Use /dare, /dare bn, or /dare hi."
+
     ok, data = await _diablo_api_json("https://diablo-dare-api1.vercel.app/dare")
     if not ok:
         return False, f"Dare API error: {data}"
     if not isinstance(data, dict) or data.get("status") != "success":
         return False, "The dare service did not return a valid dare."
 
-    dare = str(data.get("dare") or "").strip()
-    penalty = str(data.get("penalty") or "").strip()
-    difficulty = str(data.get("difficulty") or "").strip()
+    dare = " ".join(str(data.get("dare") or "").split())
+    penalty = " ".join(str(data.get("penalty") or "").split())
+    difficulty = " ".join(str(data.get("difficulty") or "").split())
     if not dare or not penalty or not difficulty:
         return False, "The API response is missing dare, penalty, or difficulty."
 
+    if language != "en":
+        try:
+            dare, penalty, difficulty = await asyncio.gather(
+                _translate_dare_text(dare, language),
+                _translate_dare_text(penalty, language),
+                _translate_dare_text(difficulty, language),
+            )
+        except Exception as exc:
+            return False, f"Could not translate the dare: {str(exc)[:100]}"
+
+    labels = {
+        "en": ("FREE FIRE CHALLENGE", "Challenge", "Penalty", "Difficulty"),
+        "bn": ("ফ্রি ফায়ার চ্যালেঞ্জ", "চ্যালেঞ্জ", "শাস্তি", "কঠিনতার স্তর"),
+        "hi": ("फ्री फायर चुनौती", "चुनौती", "दंड", "कठिनाई"),
+    }
+    title, dare_label, penalty_label, difficulty_label = labels[language]
     return True, (
-        f"[B][C][FFFFFF]FREE FIRE DARE\n\n"
-        f"Dare: {dare}\\n"
-        f"Penalty: {penalty}\n"
-        f"Difficulty: {difficulty}"
+        f"[B][C][FFFFFF]{title}\n\n"
+        f"{dare_label}: {dare}\n\n"
+        f"{penalty_label}: {penalty}\n"
+        f"{difficulty_label}: {difficulty}"
     )
 
 
@@ -2669,13 +2717,35 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     except Exception as joke_error:
                         await safe_send_message(XX, f"[B][C][FF0000]Joke API error: {str(joke_error)[:100]}", uid, chat_id, key, iv)
 
-                elif inPuTMsG.strip().lower() == '/dare':
-                    await safe_send_message(XX, "Fetching Free Fire dare...", uid, chat_id, key, iv)
-                    try:
-                        dare_ok, dare_text = await get_freefire_dare_api()
-                        await safe_send_message(XX, dare_text if dare_ok else f"[B][C][FF0000]{dare_text}", uid, chat_id, key, iv)
-                    except Exception as dare_error:
-                        await safe_send_message(XX, f"[B][C][FF0000]Dare API error: {str(dare_error)[:100]}", uid, chat_id, key, iv)
+                elif inPuTMsG.strip().lower().split()[0] == '/dare':
+                    dare_parts = inPuTMsG.strip().lower().split(maxsplit=1)
+                    dare_language = dare_parts[1].strip() if len(dare_parts) > 1 else "en"
+                    if dare_language not in ("en", "bn", "hi"):
+                        await safe_send_message(
+                            XX,
+                            "[B][C][FF0000]Usage: /dare | /dare bn | /dare hi",
+                            uid, chat_id, key, iv
+                        )
+                    else:
+                        loading_text = {
+                            "en": "Preparing your Free Fire challenge...",
+                            "bn": "আপনার ফ্রি ফায়ার চ্যালেঞ্জ তৈরি হচ্ছে...",
+                            "hi": "आपकी फ्री फायर चुनौती तैयार की जा रही है...",
+                        }[dare_language]
+                        await safe_send_message(XX, loading_text, uid, chat_id, key, iv)
+                        try:
+                            dare_ok, dare_text = await get_freefire_dare_api(dare_language)
+                            await safe_send_message(
+                                XX,
+                                dare_text if dare_ok else f"[B][C][FF0000]{dare_text}",
+                                uid, chat_id, key, iv
+                            )
+                        except Exception as dare_error:
+                            await safe_send_message(
+                                XX,
+                                f"[B][C][FF0000]Dare API error: {str(dare_error)[:100]}",
+                                uid, chat_id, key, iv
+                            )
 
                 elif inPuTMsG.strip() == '/truth':
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🤔 TRUTH 🤔\n\n{random.choice(['💕 Who do you love the most?', '🤫 What is your biggest secret?', '💔 Who is your crush?'])}", uid, chat_id, key, iv)
