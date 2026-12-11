@@ -330,6 +330,7 @@ def admin_login_page():
 
 
 @app.get("/admin")
+@app.get("/admin-panel")
 @login_required
 def admin_page():
     if not session.get("is_admin"):
