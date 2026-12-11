@@ -7,7 +7,8 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from functools import wraps
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin
+from html.parser import HTMLParser
 
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -34,6 +35,86 @@ CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.
 CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
 VPLINK_API_KEY = os.environ.get("VPLINK_API_KEY", "").strip()
 VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/st"
+
+class _QuickLinkFormParser(HTMLParser):
+    """Read VPLINK's hidden QuickLink form and its hidden fields."""
+    def __init__(self):
+        super().__init__()
+        self.action = ""
+        self.method = "get"
+        self.fields = {}
+        self._in_form = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "form" and (attrs.get("id") == "quick-link" or not self._in_form):
+            self._in_form = True
+            self.action = attrs.get("action", "")
+            self.method = (attrs.get("method") or "get").lower()
+        elif tag.lower() == "input" and self._in_form:
+            name = attrs.get("name")
+            if name:
+                self.fields[name] = attrs.get("value", "")
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "form" and self._in_form:
+            self._in_form = False
+
+
+def _vplink_short_url(destination_url):
+    """Follow VPLINK's documented hidden-form POST handshake; do not follow the final short-link redirect."""
+    with requests.Session() as client:
+        first = client.get(
+            VPLINK_QUICKLINK_ENDPOINT,
+            params={"api": VPLINK_API_KEY, "url": destination_url},
+            timeout=20,
+            allow_redirects=False,
+        )
+        if first.is_redirect:
+            location = first.headers.get("Location", "")
+            return urljoin(first.url, location) if location else ""
+        if not first.ok:
+            raise RuntimeError(f"VPLINK initial request returned HTTP {first.status_code}")
+
+        parser = _QuickLinkFormParser()
+        parser.feed(first.text or "")
+        if not parser.action:
+            # Some API responses return a URL directly instead of a form.
+            try:
+                data = first.json()
+                if isinstance(data, dict):
+                    direct = data.get("shortenedUrl") or data.get("short_url") or data.get("shortUrl") or data.get("url")
+                    if isinstance(direct, str) and direct.startswith(("https://", "http://")):
+                        return direct
+            except ValueError:
+                pass
+            match = re.search(r'https?://[^\s\"\'<>]+', first.text or "")
+            return match.group(0).rstrip("),.;") if match else ""
+
+        form_url = urljoin(first.url, parser.action)
+        method = parser.method.upper()
+        if method == "POST":
+            result = client.post(form_url, data=parser.fields, timeout=20, allow_redirects=False)
+        else:
+            result = client.get(form_url, params=parser.fields, timeout=20, allow_redirects=False)
+
+        if result.is_redirect:
+            location = result.headers.get("Location", "")
+            return urljoin(result.url, location) if location else ""
+        if not result.ok:
+            raise RuntimeError(f"VPLINK form submission returned HTTP {result.status_code}")
+
+        try:
+            data = result.json()
+            if isinstance(data, dict):
+                direct = data.get("shortenedUrl") or data.get("short_url") or data.get("shortUrl") or data.get("url")
+                if isinstance(direct, str) and direct.startswith(("https://", "http://")):
+                    return direct
+        except ValueError:
+            pass
+        match = re.search(r'https?://[^\s\"\'<>]+', result.text or "")
+        return match.group(0).rstrip("),.;") if match else ""
+
 
 def _safe_upstream_preview(value):
     """Keep useful upstream diagnostics without leaking configured credentials."""
@@ -267,56 +348,19 @@ def create_credit_link():
             )
             return jsonify(status="error", message="Could not create a claim ID. Check the Railway logs."), 502
 
-        # VPLINK QuickLink: https://vplink.in/st?api=TOKEN&url=ENCODED_DESTINATION
-        short_response = requests.get(
-            VPLINK_QUICKLINK_ENDPOINT,
-            params={"api": VPLINK_API_KEY, "url": payload["url"]},
-            timeout=20,
-            allow_redirects=False,
-        )
-        if not short_response.ok:
-            app.logger.warning(
-                "VPLINK QuickLink rejected request: status=%s content_type=%s location=%s body=%s",
-                short_response.status_code,
-                short_response.headers.get("Content-Type", ""),
-                _safe_upstream_preview(short_response.headers.get("Location", "")),
-                _safe_upstream_preview(short_response.text),
-            )
-            return jsonify(status="error", message="VPLINK rejected the request. Check the Railway logs."), 502
-
-        short_url = ""
+        # VPLINK returns a hidden HTML form; submit that form using the same
+        # cookie session, then capture the short URL from its redirect/response.
         try:
-            short_payload = short_response.json()
-            if isinstance(short_payload, dict):
-                short_url = (
-                    short_payload.get("shortenedUrl")
-                    or short_payload.get("short_url")
-                    or short_payload.get("shortUrl")
-                    or short_payload.get("url")
-                    or ""
-                )
-                if isinstance(short_payload.get("data"), dict):
-                    short_url = (
-                        short_url
-                        or short_payload["data"].get("shortenedUrl")
-                        or short_payload["data"].get("short_url")
-                        or short_payload["data"].get("shortUrl")
-                        or short_payload["data"].get("url")
-                        or ""
-                    )
-        except ValueError:
-            short_url = short_response.text.strip().strip('"')
+            short_url = _vplink_short_url(payload["url"])
+        except (requests.RequestException, RuntimeError, ValueError) as exc:
+            app.logger.warning("VPLINK QuickLink handshake failed: %s", _safe_upstream_preview(exc))
+            return jsonify(status="error", message="VPLINK QuickLink request failed. Check the Railway logs."), 502
 
-        if not short_url and short_response.is_redirect:
-            short_url = short_response.headers.get("Location", "")
         if not isinstance(short_url, str) or not short_url.strip().startswith(("https://", "http://")):
             app.logger.warning(
-                "VPLINK returned no usable short URL: status=%s content_type=%s body=%s",
-                short_response.status_code,
-                short_response.headers.get("Content-Type", ""),
-                _safe_upstream_preview(short_response.text),
+                "VPLINK returned no usable short URL after form submission. Check the VPLINK response format."
             )
-            return jsonify(status="error", message="VPLINK response did not contain a valid short URL. Check the Railway logs."), 502
+            return jsonify(status="error", message="VPLINK did not return a short URL after form submission."), 502
         short_url = short_url.strip()
 
         return jsonify(status="success", url=short_url, claimId=payload.get("claimId"))
