@@ -84,6 +84,23 @@
                 </div>
             </div>
 
+            <div class="bg-black/40 p-3 rounded-xl mb-4">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <div><h3 class="text-purple-300 font-bold text-sm">🎟️ COUPON MANAGEMENT</h3><p class="text-[10px] text-gray-400">Create redeem codes, set credit value and usage limit.</p></div>
+                    <span id="coupon-count" class="text-xs text-fuchsia-300">0 coupons</span>
+                </div>
+                <div class="grid md:grid-cols-3 gap-2 mb-3">
+                    <input id="coupon-code" maxlength="32" placeholder="Coupon code (e.g. DIABLO2026)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                    <input id="coupon-credits" type="number" min="1" max="100000" placeholder="Credits per redeem" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                    <input id="coupon-max-uses" type="number" min="1" max="100000" value="1" placeholder="Maximum total uses" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                </div>
+                <button onclick="createCoupon()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">CREATE COUPON</button>
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">Code</th><th class="p-2">Credits</th><th class="p-2">Used / Limit</th><th class="p-2">Status</th><th class="p-2">Redeemed By</th><th class="p-2">Actions</th></tr></thead><tbody id="coupon-table"></tbody></table>
+                </div>
+                <p class="text-[10px] text-gray-500 mt-2">A coupon can be redeemed once per account, up to its total usage limit. Redeemed coupons cannot be deleted; disable them instead.</p>
+            </div>
+
             <div class="grid md:grid-cols-2 gap-3 mb-4">
                 <div class="bg-black/40 p-3 rounded-xl">
                     <h3 class="text-purple-300 font-bold text-sm mb-2">SAVE MANUAL VPLINK CONVERSION</h3>
@@ -242,6 +259,12 @@
                 document.getElementById('convert-link-id').innerHTML = '<option value="">Select generated claim</option>' + pending.map(l =>
                     '<option value="' + l.id + '">#' + l.id + ' — ' + escapeHtml(l.username || ('User '+l.tcp_user_id)) + ' — ' + escapeHtml(l.claim_id || 'claim pending') + '</option>'
                 ).join('');
+                const couponRows = d.coupons || [];
+                document.getElementById('coupon-count').textContent = couponRows.length + ' coupons';
+                document.getElementById('coupon-table').innerHTML = couponRows.map(c => {
+                    const status = Number(c.active) ? (Number(c.used_count) >= Number(c.max_uses) ? 'USED UP' : 'ACTIVE') : 'DISABLED';
+                    return '<tr class="border-t border-purple-500/10"><td class="p-2 font-bold text-white">' + escapeHtml(c.code) + '</td><td class="p-2 text-fuchsia-300">' + c.credits + '</td><td class="p-2">' + c.used_count + ' / ' + c.max_uses + '</td><td class="p-2">' + status + '</td><td class="p-2">' + escapeHtml(c.redeemed_by || '—') + '</td><td class="p-2 whitespace-nowrap"><button onclick="toggleCoupon(' + c.id + ')" class="text-cyan-300 underline mr-2">' + (Number(c.active) ? 'Disable' : 'Enable') + '</button>' + (Number(c.used_count) === 0 ? '<button onclick="deleteCoupon(' + c.id + ')" class="text-red-300 underline">Delete</button>' : '') + '</td></tr>';
+                }).join('') || '<tr><td colspan="6" class="p-2 text-gray-500">No coupons created.</td></tr>';
                 const consoleBox = document.getElementById('credit-console');
                 if (consoleBox) {
                     consoleBox.textContent = (d.activity || []).slice().reverse().map(x =>
@@ -304,6 +327,37 @@
             await loadCreditAdmin();
         }
 
+
+        async function createCoupon() {
+            const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+            const credits = document.getElementById('coupon-credits').value;
+            const max_uses = document.getElementById('coupon-max-uses').value || 1;
+            if (!code || !credits) return showMsg('ENTER COUPON CODE AND CREDIT AMOUNT');
+            try {
+                const d = await creditAdminRequest({action:'create_coupon', code, credits, max_uses});
+                showMsg(d.message || 'COUPON CREATED');
+                document.getElementById('coupon-code').value = '';
+                document.getElementById('coupon-credits').value = '';
+                await loadCreditAdmin();
+            } catch(e) { showMsg(e.message || 'COUPON CREATE FAILED'); }
+        }
+
+        async function toggleCoupon(coupon_id) {
+            try {
+                const d = await creditAdminRequest({action:'toggle_coupon', coupon_id});
+                showMsg(d.message || 'COUPON STATUS UPDATED');
+                await loadCreditAdmin();
+            } catch(e) { showMsg(e.message); }
+        }
+
+        async function deleteCoupon(coupon_id) {
+            if (!confirm('Delete this unused coupon permanently?')) return;
+            try {
+                const d = await creditAdminRequest({action:'delete_coupon', coupon_id});
+                showMsg(d.message || 'COUPON DELETED');
+                await loadCreditAdmin();
+            } catch(e) { showMsg(e.message); }
+        }
 
         async function grantCredits() {
             const user_id = document.getElementById('grant-target-user').value;
