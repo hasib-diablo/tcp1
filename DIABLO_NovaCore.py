@@ -2269,7 +2269,8 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [EB2F06]/check <uid>       [38ADA9]Check Garena ban status
 [FF4500]/ban <uid>         [FFFFFF]Check ban status API\n[FF8C00]/newinfo <uid>     [FFFFFF]New player info API
 [4A69BD]/guild <id> [region] [F6B93B]Guild information API
-[A65EEA]/lvl <uid>         [20BF6B]Player level / EXP API
+[A65EEA]/lv <uid>          [20BF6B]Player level / EXP API
+[FF9F43]/lvl <uid>         [1ABC9C]Level command alias
 [FF9F43]/region <uid>      [1ABC9C]Player region API
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🌐  S O C I A L  &  U T I L I T Y  A P I S
@@ -2279,6 +2280,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FF9F43]/yt <channel>      [1ABC9C]YouTube channel info
 [A65EEA]/ai <question>     [20BF6B]Ask AI (DIABLO API)
 [2C2C54]/mth <expression>  [E55039]Math calculator
+[2C2C54]/math <expression> [E55039]Math command alias
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
@@ -2286,6 +2288,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [6F1E51]/dare bn          [54A0FF]Get a challenge in Bengali
 [27AE60]/dare hi          [F1C40F]Get a challenge in Hindi
 [FFFFFF]Each challenge includes its penalty and difficulty.
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]😂  J O K E S  &  E N T E R T A I N M E N T
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF9F43]/joke             [00CEC9]Get a joke in English
+[6F1E51]/joke bn          [54A0FF]Get a joke in Bengali
+[27AE60]/joke hi          [F1C40F]Get a joke in Hindi
+[FFFFFF]Each joke includes a setup and punchline.
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🛡️  A D M I N  &  C O N T R O L
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
