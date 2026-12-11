@@ -60,6 +60,8 @@ def safe_project_file(name):
     candidate = (BASE_DIR / str(name or "")).resolve()
     if candidate == BASE_DIR or BASE_DIR not in candidate.parents:
         raise ValueError("Invalid file path")
+    if candidate.name == "bot.txt" or candidate.name.startswith(".env"):
+        raise ValueError("Credential files are not accessible from the panel")
     if not candidate.is_file():
         raise FileNotFoundError("File not found")
     return candidate
@@ -288,6 +290,8 @@ def admin_files():
         for root, dirs, files in os.walk(BASE_DIR):
             dirs[:] = [d for d in dirs if d not in ignored and not d.startswith(".")]
             for filename in files:
+                if filename == "bot.txt" or filename.startswith(".env"):
+                    continue
                 path = Path(root) / filename
                 found.append(str(path.relative_to(BASE_DIR)))
         return jsonify(status="success", files=sorted(found))
@@ -358,6 +362,13 @@ def control_bot():
         if action == "start" and running:
             return jsonify(status="error", message="Bot is already running", running=True), 409
 
+        uid = str(data.get("uid") or "").strip()
+        password = str(data.get("pw") or data.get("password") or "")
+        if not uid or not password:
+            return jsonify(status="error", message="UID and password are required"), 400
+        if not uid.isdigit():
+            return jsonify(status="error", message="UID must contain digits only"), 400
+
         if action == "restart" and running:
             old_proc = current["proc"]
             old_proc.terminate()
@@ -367,13 +378,6 @@ def control_bot():
                 old_proc.kill()
                 old_proc.wait(timeout=3)
             user_sessions.pop(name, None)
-
-        uid = str(data.get("uid") or "").strip()
-        password = str(data.get("pw") or data.get("password") or "")
-        if not uid or not password:
-            return jsonify(status="error", message="UID and password are required"), 400
-        if not uid.isdigit():
-            return jsonify(status="error", message="UID must contain digits only"), 400
 
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
