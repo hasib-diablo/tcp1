@@ -1,11 +1,15 @@
 import os
 import sys
+import re
+import sqlite3
 import subprocess
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from functools import wraps
 from urllib.parse import urlencode
+
+from werkzeug.security import generate_password_hash, check_password_hash
 
 import requests
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
@@ -29,6 +33,42 @@ GUILD_API_BASE = os.environ.get(
 
 user_sessions = {}
 process_lock = threading.RLock()
+
+# SQLite user store. Set USER_DB_PATH to a persistent volume path on Railway.
+USER_DB_PATH = Path(os.environ.get("USER_DB_PATH", str(BASE_DIR / "users.db")))
+
+
+def get_db():
+    USER_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(USER_DB_PATH), timeout=10)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_user_db():
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user',
+                created_at TEXT NOT NULL
+            )
+        """)
+        # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
+        if PANEL_USER and PANEL_PASS:
+            existing = conn.execute(
+                "SELECT id FROM users WHERE username = ?", (PANEL_USER,)
+            ).fetchone()
+            if not existing:
+                conn.execute(
+                    "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'admin', ?)",
+                    (PANEL_USER, generate_password_hash(PANEL_PASS), datetime.now(timezone.utc).isoformat())
+                )
+
+
+init_user_db()
 
 
 def login_required(fn):
@@ -92,16 +132,51 @@ def login():
     return render_template("login.html")
 
 
+@app.get("/register")
+def register():
+    if session.get("logged_in"):
+        return redirect(url_for("index"))
+    return render_template("register.html")
+
+
+@app.post("/api/register")
+def register_auth():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,24}", username):
+        return jsonify(status="error", message="Username must be 3–24 characters (letters, numbers, dot, _ or -)."), 400
+    if len(password) < 8 or len(password) > 128:
+        return jsonify(status="error", message="Password must be 8–128 characters."), 400
+    try:
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'user', ?)",
+                (username, generate_password_hash(password), datetime.now(timezone.utc).isoformat())
+            )
+    except sqlite3.IntegrityError:
+        return jsonify(status="error", message="That username is already taken."), 409
+    return jsonify(status="success", message="Account created. You can now sign in."), 201
+
+
 @app.post("/api/login_auth")
 def login_auth():
     data = request.get_json(silent=True) or {}
-    if not PANEL_PASS:
-        return jsonify(status="error", message="Set PANEL_PASS in hosting environment variables."), 503
-    if data.get("username") == PANEL_USER and data.get("password") == PANEL_PASS:
-        session.clear()
-        session["logged_in"] = True
-        return jsonify(status="success")
-    return jsonify(status="error"), 401
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "")
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT id, username, password_hash, role FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
+    if not user or not check_password_hash(user["password_hash"], password):
+        return jsonify(status="error", message="Incorrect username or password."), 401
+    session.clear()
+    session["logged_in"] = True
+    session["user_id"] = user["id"]
+    session["username"] = user["username"]
+    session["is_admin"] = user["role"] == "admin"
+    return jsonify(status="success", username=user["username"])
 
 
 @app.post("/api/logout")
