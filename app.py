@@ -40,8 +40,20 @@ def login_required(fn):
     return wrapped
 
 
+def api_login_required(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not session.get("logged_in"):
+            return jsonify(status="error", message="Login required"), 401
+        return fn(*args, **kwargs)
+    return wrapped
+
+
 def admin_allowed(data):
-    return bool(ADMIN_PASSKEY) and str((data or {}).get("passkey", "")) == ADMIN_PASSKEY
+    supplied = str((data or {}).get("passkey", ""))
+    return bool(session.get("is_admin")) or (
+        bool(ADMIN_PASSKEY) and supplied == ADMIN_PASSKEY
+    )
 
 
 def safe_project_file(name):
@@ -65,6 +77,10 @@ def stream_logs(proc, name):
     finally:
         if proc.stdout:
             proc.stdout.close()
+        with process_lock:
+            current = user_sessions.get(name)
+            if current and current.get("proc") is proc:
+                user_sessions.pop(name, None)
 
 
 @app.get("/login")
@@ -93,11 +109,13 @@ def logout():
 
 
 @app.get("/")
+@login_required
 def index():
     return render_template("index.html")
 
 
 @app.get("/admin")
+@login_required
 def admin_page():
     return render_template("admin.html")
 
@@ -108,6 +126,7 @@ def health():
 
 
 @app.get("/api/proxy_guild")
+@api_login_required
 def proxy_guild():
     action = request.args.get("type", "")
     routes = {
@@ -141,6 +160,7 @@ def proxy_guild():
 
 
 @app.get("/api/player_info")
+@api_login_required
 def player_info():
     """Return concise, human-readable Free Fire account information."""
     uid = request.args.get("uid", "").strip()
@@ -233,10 +253,14 @@ def player_info():
 
 
 @app.post("/api/admin")
+@api_login_required
 def admin_login():
     data = request.get_json(silent=True) or {}
-    if data.get("action") != "login" or not admin_allowed({"passkey": data.get("password")}):
+    if data.get("action") != "login" or not (
+        ADMIN_PASSKEY and str(data.get("password", "")) == ADMIN_PASSKEY
+    ):
         return jsonify(status="error", message="Invalid admin passkey"), 403
+    session["is_admin"] = True
     return jsonify(status="success", users=[
         {"name": name, "rem_min": "—"} for name in user_sessions
     ])
@@ -244,6 +268,7 @@ def admin_login():
 
 @app.post("/api/admin/files")
 @app.post("/api/admin/action")
+@api_login_required
 def admin_files():
     data = request.get_json(silent=True) or {}
     if not admin_allowed(data):
@@ -275,6 +300,8 @@ def admin_files():
             candidate = (BASE_DIR / str(filename or "")).resolve()
             if candidate == BASE_DIR or BASE_DIR not in candidate.parents:
                 raise ValueError("Invalid file path")
+            if candidate.name == "bot.txt" or candidate.name.startswith(".env"):
+                raise ValueError("Credential files cannot be edited from the panel")
             if candidate.suffix not in {".py", ".html", ".css", ".js", ".txt", ".json", ".yml", ".yaml"}:
                 raise ValueError("File type is not editable from this panel")
             candidate.parent.mkdir(parents=True, exist_ok=True)
@@ -286,6 +313,7 @@ def admin_files():
 
 
 @app.post("/api/admin/broadcast")
+@api_login_required
 def admin_broadcast():
     data = request.get_json(silent=True) or {}
     if not admin_allowed(data):
@@ -298,59 +326,86 @@ def admin_broadcast():
 
 
 @app.post("/api/control")
+@api_login_required
 def control_bot():
     data = request.get_json(silent=True) or {}
-    action = data.get("action")
+    action = str(data.get("action", "")).lower()
     name = str(data.get("name") or "default").strip()
     if not name or len(name) > 64:
         return jsonify(status="error", message="Invalid session name"), 400
 
     with process_lock:
         current = user_sessions.get(name)
-        if action == "start":
-            if current and current["proc"].poll() is None:
-                return jsonify(status="error", message="Bot is already running", running=True), 409
-            uid = str(data.get("uid") or "").strip()
-            password = str(data.get("pw") or "").strip()
-            if not uid or not password:
-                return jsonify(status="error", message="UID and password are required"), 400
-            if not uid.isdigit():
-                return jsonify(status="error", message="UID must contain digits only"), 400
-            (BASE_DIR / "bot.txt").write_text(
-                f"bot_uid={uid}\nbot_password={password}\n", encoding="utf-8"
-            )
-            env = os.environ.copy()
-            env["PYTHONUNBUFFERED"] = "1"
-            try:
-                proc = subprocess.Popen(
-                    [sys.executable, "-u", str(BASE_DIR / "main.py")],
-                    cwd=str(BASE_DIR),
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL,
-                    text=True,
-                    bufsize=1,
-                    env=env,
-                )
-            except OSError as exc:
-                return jsonify(status="error", message=f"Could not start main.py: {exc}"), 500
-            user_sessions[name] = {"proc": proc}
-            threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
-            return jsonify(status="success", message="BOT STARTED", running=True)
+        running = bool(current and current["proc"].poll() is None)
 
         if action == "stop":
-            if not current or current["proc"].poll() is not None:
+            if not running:
                 user_sessions.pop(name, None)
                 return jsonify(status="error", message="Bot is not running", running=False), 404
-            current["proc"].terminate()
+            proc = current["proc"]
+            proc.terminate()
             try:
-                current["proc"].wait(timeout=8)
+                proc.wait(timeout=8)
             except subprocess.TimeoutExpired:
-                current["proc"].kill()
+                proc.kill()
+                proc.wait(timeout=3)
             user_sessions.pop(name, None)
             return jsonify(status="success", message="BOT STOPPED", running=False)
 
-    return jsonify(status="error", message="Unsupported action"), 400
+        if action not in {"start", "restart"}:
+            return jsonify(status="error", message="Unsupported action"), 400
+
+        if action == "start" and running:
+            return jsonify(status="error", message="Bot is already running", running=True), 409
+
+        if action == "restart" and running:
+            old_proc = current["proc"]
+            old_proc.terminate()
+            try:
+                old_proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                old_proc.kill()
+                old_proc.wait(timeout=3)
+            user_sessions.pop(name, None)
+
+        uid = str(data.get("uid") or "").strip()
+        password = str(data.get("pw") or data.get("password") or "")
+        if not uid or not password:
+            return jsonify(status="error", message="UID and password are required"), 400
+        if not uid.isdigit():
+            return jsonify(status="error", message="UID must contain digits only"), 400
+
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        env["BOT_UID"] = uid
+        env["BOT_PASSWORD"] = password
+        # app.py owns Railway's PORT; prevent a child-process port collision.
+        env["BOT_HEALTH_PORT"] = "0"
+
+        try:
+            proc = subprocess.Popen(
+                [sys.executable, "-u", str(BASE_DIR / "main.py")],
+                cwd=str(BASE_DIR),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                text=True,
+                bufsize=1,
+                env=env,
+            )
+        except OSError as exc:
+            return jsonify(status="error", message=f"Could not start main.py: {exc}"), 500
+
+        user_sessions[name] = {"proc": proc}
+        threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
+        message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
+        return jsonify(status="success", message=message, running=True)
+
+
+@socketio.on("connect")
+def socket_authenticate():
+    if not session.get("logged_in"):
+        return False
 
 
 if __name__ == "__main__":
