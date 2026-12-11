@@ -308,12 +308,12 @@
         function saveAcc() {
             const name = document.getElementById('name').value, uid = document.getElementById('uid').value, pw = document.getElementById('pw').value;
             if(!name || !uid || !pw) return msg("FILL ALL FIELDS!");
-            localStorage.setItem('bot_name', name); localStorage.setItem('bot_uid', uid); localStorage.setItem('bot_pw', pw);
+            localStorage.setItem('bot_name', name); localStorage.setItem('bot_uid', uid); sessionStorage.setItem('bot_pw', pw);
             msg("CONFIGURATION SAVED!");
         }
 
         async function control(act) {
-            const name = localStorage.getItem('bot_name'), uid = localStorage.getItem('bot_uid'), pw = localStorage.getItem('bot_pw');
+            const name = localStorage.getItem('bot_name'), uid = localStorage.getItem('bot_uid'), pw = sessionStorage.getItem('bot_pw');
             if(!name) return msg("SETUP NAME FIRST!");
             try {
                 const res = await fetch('/api/control', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: act, name, uid, password: pw}) });
@@ -356,7 +356,7 @@ async function control(action) {
     // Save to local storage for convenience
     localStorage.setItem('bot_name', name);
     localStorage.setItem('bot_uid', uid);
-    localStorage.setItem('bot_pw', pw);
+    sessionStorage.setItem('bot_pw', pw);
 
     try {
         const res = await fetch('/api/control', {
@@ -401,7 +401,7 @@ socket.on('new_log', (m) => {
             const gid = document.getElementById('guild-id').value;
             const reg = document.getElementById('region').value;
             const uid = localStorage.getItem('bot_uid');
-            const pw = localStorage.getItem('bot_pw');
+            const pw = sessionStorage.getItem('bot_pw');
             const resBox = document.getElementById('clan-result');
             
             if(!gid) return msg("INPUT REQUIRED!");
@@ -655,7 +655,7 @@ socket.on('broadcast_msg', (d) => {
         
 async function addFriend() {
             const u = localStorage.getItem('bot_uid');
-            const p = localStorage.getItem('bot_pw');
+            const p = sessionStorage.getItem('bot_pw');
             const f_uid = document.getElementById('target-uid').value;
             const resBox = document.getElementById('nickname-list'); // Or a dedicated result box
 
@@ -697,7 +697,7 @@ async function addFriend() {
         }
         async function fetchFriendList() {
             const u = localStorage.getItem('bot_uid');
-            const p = localStorage.getItem('bot_pw');
+            const p = sessionStorage.getItem('bot_pw');
             const box = document.getElementById('nickname-list');
             
             if(!u || !p) return msg("SETUP ACCOUNT PROTOCOL FIRST!");
@@ -750,7 +750,7 @@ async function addFriend() {
         window.onload = () => {
             document.getElementById('name').value = localStorage.getItem('bot_name') || "";
             document.getElementById('uid').value = localStorage.getItem('bot_uid') || "";
-            document.getElementById('pw').value = localStorage.getItem('bot_pw') || "";
+            document.getElementById('pw').value = sessionStorage.getItem('bot_pw') || "";
         };
 
         socket.on('new_log', (m) => {
