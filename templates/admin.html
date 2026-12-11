@@ -263,7 +263,7 @@
                 document.getElementById('coupon-count').textContent = couponRows.length + ' coupons';
                 document.getElementById('coupon-table').innerHTML = couponRows.map(c => {
                     const status = Number(c.active) ? (Number(c.used_count) >= Number(c.max_uses) ? 'USED UP' : 'ACTIVE') : 'DISABLED';
-                    return '<tr class="border-t border-purple-500/10"><td class="p-2 font-bold text-white">' + escapeHtml(c.code) + '</td><td class="p-2 text-fuchsia-300">' + c.credits + '</td><td class="p-2">' + c.used_count + ' / ' + c.max_uses + '</td><td class="p-2">' + status + '</td><td class="p-2">' + escapeHtml(c.redeemed_by || '—') + '</td><td class="p-2 whitespace-nowrap"><button onclick="toggleCoupon(' + c.id + ')" class="text-cyan-300 underline mr-2">' + (Number(c.active) ? 'Disable' : 'Enable') + '</button>' + (Number(c.used_count) === 0 ? '<button onclick="deleteCoupon(' + c.id + ')" class="text-red-300 underline">Delete</button>' : '') + '</td></tr>';
+                    return '<tr class="border-t border-purple-500/10"><td class="p-2 font-bold text-white">' + escapeHtml(c.code) + '</td><td class="p-2 text-fuchsia-300">' + c.credits + '</td><td class="p-2">' + c.used_count + ' / ' + c.max_uses + '</td><td class="p-2">' + status + '</td><td class="p-2">' + escapeHtml(c.redeemed_by || '—') + '</td><td class="p-2 whitespace-nowrap"><button onclick="editCoupon(' + c.id + ',' + c.credits + ',' + c.max_uses + ')" class="text-fuchsia-300 underline mr-2">Edit</button><button onclick="toggleCoupon(' + c.id + ')" class="text-cyan-300 underline mr-2">' + (Number(c.active) ? 'Disable' : 'Enable') + '</button>' + (Number(c.used_count) === 0 ? '<button onclick="deleteCoupon(' + c.id + ')" class="text-red-300 underline">Delete</button>' : '') + '</td></tr>';
                 }).join('') || '<tr><td colspan="6" class="p-2 text-gray-500">No coupons created.</td></tr>';
                 const consoleBox = document.getElementById('credit-console');
                 if (consoleBox) {
@@ -340,6 +340,18 @@
                 document.getElementById('coupon-credits').value = '';
                 await loadCreditAdmin();
             } catch(e) { showMsg(e.message || 'COUPON CREATE FAILED'); }
+        }
+
+        async function editCoupon(coupon_id, oldCredits, oldMaxUses) {
+            const credits = prompt('Credits awarded per redemption:', oldCredits);
+            if (credits === null) return;
+            const max_uses = prompt('Maximum total redemptions:', oldMaxUses);
+            if (max_uses === null) return;
+            try {
+                const d = await creditAdminRequest({action:'edit_coupon', coupon_id, credits, max_uses});
+                showMsg(d.message || 'COUPON UPDATED');
+                await loadCreditAdmin();
+            } catch(e) { showMsg(e.message); }
         }
 
         async function toggleCoupon(coupon_id) {
