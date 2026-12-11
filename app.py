@@ -322,7 +322,6 @@ def index():
 
 
 @app.get("/admin-login")
-@login_required
 def admin_login_page():
     if session.get("is_admin"):
         return redirect(url_for("admin_page"))
@@ -620,18 +619,25 @@ def player_info():
 
 
 @app.post("/api/admin")
-@api_login_required
 def admin_login():
     data = request.get_json(silent=True) or {}
-    if data.get("action") != "login" or not (
-        ADMIN_PASSKEY and str(data.get("password", "")) == ADMIN_PASSKEY
-    ):
-        return jsonify(status="error", message="Invalid admin passkey"), 403
+    username = str(data.get("username") or "").strip()
+    password = str(data.get("password") or "")
+    if data.get("action") != "login" or not username or not password:
+        return jsonify(status="error", message="Enter admin username and password."), 400
+    with get_db() as conn:
+        admin_user = conn.execute(
+            "SELECT id, username, password_hash, role FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
+    if not admin_user or admin_user["role"] != "admin" or not check_password_hash(admin_user["password_hash"], password):
+        return jsonify(status="error", message="Invalid admin username or password."), 403
+    session.clear()
+    session["logged_in"] = True
+    session["user_id"] = admin_user["id"]
+    session["username"] = admin_user["username"]
     session["is_admin"] = True
-    return jsonify(status="success", users=[
-        {"name": name, "rem_min": "—"} for name in user_sessions
-    ])
-
+    return jsonify(status="success")
 
 @app.post("/api/admin/files")
 @app.post("/api/admin/action")
