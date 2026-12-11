@@ -19,10 +19,12 @@ button{width:100%;height:52px;margin-top:20px;border:0;border-radius:12px;color:
 <div class="icon">⌑</div>
 <div class="eyebrow">RESTRICTED AREA</div>
 <h1>Administrator access</h1>
-<p class="desc">Verify your administrator passkey to open the Guild Glory control panel.</p>
+<p class="desc">Sign in with your administrator username and password to open the control panel.</p>
 <form id="admin-form">
-<label for="passkey">ADMIN PASSKEY</label>
-<input id="passkey" type="password" autocomplete="current-password" placeholder="Enter your admin passkey" required>
+<label for="admin-username">ADMIN USERNAME</label>
+<input id="admin-username" type="text" autocomplete="username" placeholder="Enter admin username" required>
+<label for="passkey" style="margin-top:16px">ADMIN PASSWORD</label>
+<input id="passkey" type="password" autocomplete="current-password" placeholder="Enter admin password" required>
 <button id="submit" type="submit">VERIFY & CONTINUE</button>
 <p id="error" role="alert" aria-live="polite"></p>
 </form>
@@ -34,7 +36,7 @@ document.getElementById("admin-form").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("submit"),out=document.getElementById("error");
  btn.disabled=true;btn.textContent="VERIFYING…";out.textContent="";
  try{
-  const res=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",password:document.getElementById("passkey").value})});
+  const res=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",username:document.getElementById("admin-username").value,password:document.getElementById("passkey").value})});
   const data=await res.json();
   if(res.ok&&data.status==="success"){location.href="/admin";return;}
   out.textContent=data.message||"Access denied. Check your passkey.";
