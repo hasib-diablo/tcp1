@@ -138,6 +138,17 @@
             .console-box { line-height: 1.45; }
         }
 
+    
+        /* Professional brand, page heading and runtime status */
+        .brand-mark { width: 42px; height: 42px; flex: 0 0 42px; display:grid; place-items:center; border-radius: 13px; color:#fff; font-size:20px; font-weight:900; background:linear-gradient(145deg,#9333ea,#5b21b6); box-shadow:0 7px 22px rgba(147,51,234,.28); border:1px solid rgba(216,180,254,.3); }
+        .status-card { min-height: 100px; background:linear-gradient(115deg,rgba(35,20,49,.98),rgba(17,14,24,.96)); }
+        .status-symbol { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:12px; background:rgba(244,63,94,.10); border:1px solid rgba(244,63,94,.25); }
+        .status-symbol span { width:10px; height:10px; border-radius:50%; background:#fb7185; box-shadow:0 0 12px rgba(251,113,133,.75); }
+        .status-pill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; letter-spacing:.12em; background:rgba(244,63,94,.10); border:1px solid rgba(244,63,94,.25); }
+        .status-icon { border-radius:13px; }
+        #page-title { line-height:1.2; }
+        @media(max-width:640px) { .brand-mark { width:38px;height:38px;flex-basis:38px; } .status-card { min-height:92px; } }
+
     </style>
 </head>
 <body>
@@ -148,9 +159,12 @@
     <div id="overlay" class="overlay" onclick="toggleMenu()"></div>
 
     <div id="sidebar" class="sidebar p-6">
-        <div class="flex items-center gap-3 mb-10 border-b border-purple-500/20 pb-4">
-            <span class="text-purple-500 text-3xl animate-pulse">🤖</span>
-            <h1 class="text-2xl font-bold rgb-text">DIABLO TCP BOT CONTROL PANEL 🎛️</h1>
+        <div class="flex items-center gap-3 mb-10 border-b border-purple-500/20 pb-5">
+            <div class="brand-mark">D</div>
+            <div class="min-w-0">
+                <h1 class="text-lg font-extrabold tracking-wide text-white">DIABLO <span class="rgb-text">TCP</span></h1>
+                <p class="text-[9px] text-purple-300/70 font-bold uppercase tracking-[.22em] mt-1">Bot Management System</p>
+            </div>
         </div>
         <nav class="space-y-4">
             <div onclick="showPage('control')" class="p-4 rounded-xl active-tab cursor-pointer transition-all" id="m-control">🎮 Control Panel</div>
@@ -165,7 +179,10 @@
     <header class="p-5 flex justify-between items-center sticky top-0 z-50 bg-[#0d0d0d]/80 backdrop-blur-md border-b border-purple-500/10">
         <div class="flex items-center gap-4">
             <button onclick="toggleMenu()" class="text-2xl text-purple-500 hover:scale-110 transition">☰</button>
-            <h1 id="page-title" class="text-xl font-bold flex items-center gap-2 tracking-tighter uppercase">⚡ Control Panel</h1>
+            <div class="min-w-0">
+                <p class="text-[9px] text-purple-300/70 font-bold uppercase tracking-[.22em] mb-1">DIABLO TCP / DASHBOARD</p>
+                <h1 id="page-title" class="text-lg sm:text-xl font-extrabold flex items-center gap-2 tracking-wide uppercase">⚡ CONTROL CENTER</h1>
+            </div>
         </div>
         <div class="bg-purple-950/40 p-2 px-4 rounded-xl text-[10px] font-bold border border-purple-500/40 text-purple-400 uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.1)]">
             DIABLO CODEX
@@ -175,12 +192,16 @@
     <main class="p-4 max-w-xl mx-auto">
         
         <div id="page-control" class="space-y-3">
-            <div class="card-bg p-4 flex justify-between items-center group">
-                <div>
-                    <p class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">Bot Status</p>
-                    <span id="stext" class="text-fuchsia-500 text-xs font-bold uppercase">Stopped</span>
+            <div class="card-bg status-card p-4 flex justify-between items-center group">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="status-symbol"><span></span></div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] text-purple-300/80 font-bold uppercase tracking-[.2em] mb-1">Runtime Status</p>
+                        <span id="stext" class="status-pill text-fuchsia-300 text-xs font-extrabold uppercase">STOPPED</span>
+                        <p class="text-[9px] text-gray-500 mt-1 uppercase tracking-wider">Bot process monitor</p>
+                    </div>
                 </div>
-                <div class="icon-box text-fuchsia-500 text-xl group-hover:rotate-12">🗣️</div>
+                <div class="icon-box status-icon text-xl">🤖</div>
             </div>
 
             <div class="card-bg p-4 flex justify-between items-center">
@@ -337,7 +358,8 @@
             if(activePage) activePage.classList.remove('hidden');
             const activeMenu = document.getElementById('m-'+p);
             if(activeMenu) activeMenu.classList.add('active-tab');
-            document.getElementById('page-title').innerText = '⚡ ' + p.toUpperCase();
+            const pageNames = {control:'⚡ CONTROL CENTER', accounts:'👥 ACCOUNTS', friends:'👤 FRIENDS', clan:'🛡️ CLAN SEARCH', credit:'🎁 GET CREDIT'};
+            document.getElementById('page-title').innerText = pageNames[p] || p.toUpperCase();
             if(window.innerWidth < 1024) toggleMenu();
         }
 
