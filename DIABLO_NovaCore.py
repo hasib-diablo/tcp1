@@ -2280,6 +2280,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [A65EEA]/ai <question>     [20BF6B]Ask AI (DIABLO API)
 [2C2C54]/mth <expression>  [E55039]Math calculator
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
+                        """[b][c][1E90FF]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
+[FF9F43]/dare             [00CEC9]Get a challenge in English
+[6F1E51]/dare bn          [54A0FF]Get a challenge in Bengali
+[27AE60]/dare hi          [F1C40F]Get a challenge in Hindi
+[FFFFFF]Each challenge includes its penalty and difficulty.
+[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]""",
                         """[b][c][1E90FF]🛡️  A D M I N  &  C O N T R O L
 [FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]
 [8E44AD]/admin             [2ECC71]Admin / contact information
