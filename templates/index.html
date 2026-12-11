@@ -435,29 +435,46 @@
             try {
                 const res = await fetch('/api/control', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: act, name, uid, password: pw}) });
                 const d = await res.json(); msg(d.message);
-                if(d.status === 'success') updateStat(d.running, d.rem_sec);
+                if(d.status === 'success') updateStat(d.running, d.started_at);
             } catch(e) { msg("SERVER ERROR"); }
         }
 
-        function updateStat(run, rem = 0) {
+        let uptimeStartedAt = null;
+        function updateStat(run, startedAt = null) {
             const el = document.getElementById('stext');
+            if (!el) return;
             el.innerText = run ? "Running" : "Stopped";
             el.className = run ? "text-purple-400 text-xs font-bold uppercase shadow-[0_0_10px_rgba(168,85,247,0.2)]" : "text-fuchsia-500 text-xs font-bold uppercase";
-            if(run) startTimer(Math.floor(rem));
-            else { clearInterval(countdown); document.getElementById('timer-display').innerText = "0h 0m 0s"; }
+            if (run && startedAt) {
+                uptimeStartedAt = Number(startedAt);
+                startTimer();
+            } else {
+                uptimeStartedAt = null;
+                clearInterval(countdown);
+                const timer = document.getElementById('timer-display');
+                if (timer) timer.innerText = "0h 0m 0s";
+            }
         }
-
-        function startTimer(sec) {
+        function startTimer() {
             clearInterval(countdown);
-            if(sec <= 0 && sec !== -1) return;
             function update() {
-                if(sec === -1) { document.getElementById('timer-display').innerText = "Unlimited"; return; }
-                if(sec <= 0) { clearInterval(countdown); updateStat(false); return; }
-                let h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-                document.getElementById('timer-display').innerText = `${h}h ${m}m ${s}s`;
-                sec--;
+                if (!uptimeStartedAt) return;
+                const elapsed = Math.max(0, Math.floor(Date.now()/1000 - uptimeStartedAt));
+                const h = Math.floor(elapsed/3600), m = Math.floor((elapsed%3600)/60), s = elapsed%60;
+                const timer = document.getElementById('timer-display');
+                if (timer) timer.innerText = `${h}h ${m}m ${s}s`;
+                if (elapsed >= 7200) { clearInterval(countdown); pollControlStatus(); }
             }
             update(); countdown = setInterval(update, 1000);
+        }
+        async function pollControlStatus() {
+            const name = localStorage.getItem('bot_name');
+            if (!name) return updateStat(false);
+            try {
+                const res = await fetch('/api/control/status?name='+encodeURIComponent(name), {cache:'no-store'});
+                const d = await res.json();
+                if (res.ok && d.status === 'success') updateStat(!!d.running, d.started_at || null);
+            } catch (e) {}
         }
 
 async function control(action) {
@@ -490,7 +507,7 @@ async function control(action) {
         const data = await res.json();
         msg(data.message || (res.ok ? "BOT CONTROL UPDATED" : "BOT CONTROL FAILED"));
         if (res.ok && data.status === "success") {
-            updateStat(!!data.running, Number(data.rem_sec || 0));
+            updateStat(!!data.running, data.started_at || null);
         } else {
             updateStat(false, 0);
         }
@@ -853,6 +870,8 @@ async function addFriend() {
             document.getElementById('pw').value = localStorage.getItem('bot_pw') || "";
             refreshCreditBalance();
             loadCouponTask();
+            pollControlStatus();
+            setInterval(pollControlStatus, 5000);
             setInterval(loadCouponTask, 8000);
         };
 
