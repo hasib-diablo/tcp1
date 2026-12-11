@@ -1244,6 +1244,12 @@ def format_player_info(data):
         if key not in known_keys and not is_ignored(key)
     )
 
+    # Keep every chat message short enough for the game chat transport.
+    # Long API fields are shortened and rows are packed by character count,
+    # not by a fixed number of fields, to prevent oversized messages being dropped.
+    MAX_MESSAGE_CHARS = 650
+    MAX_VALUE_CHARS = 110
+
     for key, section_data in ordered_sections:
         title = section_names.get(key, clean_label(key).upper())
         rows = [(label, value) for label, value in make_rows(section_data)
@@ -1251,12 +1257,29 @@ def format_player_info(data):
         if not rows:
             continue
 
-        for offset in range(0, len(rows), 5):
-            chunk = rows[offset:offset + 5]
-            heading = title if offset == 0 else f"{title} (CONTINUED)"
-            lines = [f"[b][c][FF0000]{heading}"]
-            lines.extend(f"[b][c][FFFFFF]{label}: {value[:180]}" for label, value in chunk)
-            messages.append("\n".join(lines))
+        current_lines = [f"[b][c][FF0000]{title}"]
+        current_length = len(current_lines[0])
+
+        for label, value in rows:
+            value = str(value).replace("\\n", " ").replace("\\r", " ")
+            if len(value) > MAX_VALUE_CHARS:
+                value = value[:MAX_VALUE_CHARS - 3].rstrip() + "..."
+            row = f"[b][c][FFFFFF]{label}: {value}"
+
+            if current_length + len(row) + 1 > MAX_MESSAGE_CHARS and len(current_lines) > 1:
+                messages.append("\\n".join(current_lines))
+                current_lines = [f"[b][c][FF0000]{title} (CONTINUED)"]
+                current_length = len(current_lines[0])
+
+            # A single unusually long label is also bounded.
+            if len(row) > MAX_MESSAGE_CHARS - 20:
+                row = row[:MAX_MESSAGE_CHARS - 23].rstrip() + "..."
+
+            current_lines.append(row)
+            current_length += len(row) + 1
+
+        if len(current_lines) > 1:
+            messages.append("\\n".join(current_lines))
 
     return messages or ["[b][c][FF0000]No useful player information was available for this UID."]
 
