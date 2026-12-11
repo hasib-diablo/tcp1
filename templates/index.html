@@ -537,13 +537,23 @@ let isAdmin = false;
 
 async function adminLogin() {
     const pass = document.getElementById('adm-pw').value;
-    if(pass === "PRO-MASTER-2026") { // Client-side check for UI toggle
+    try {
+        const res = await fetch('/api/admin', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({action: 'login', password: pass})
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'success') {
+            msg(data.message || "INVALID KEY");
+            return;
+        }
         document.getElementById('admin-login-sec').classList.add('hidden');
         document.getElementById('admin-dashboard').classList.remove('hidden');
         isAdmin = true;
         msg("ADMIN ACCESS GRANTED");
-    } else {
-        msg("INVALID KEY");
+    } catch (e) {
+        msg("ADMIN AUTH FAILED");
     }
 }
 
