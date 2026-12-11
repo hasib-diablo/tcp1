@@ -16,14 +16,19 @@
         .glass { background: var(--glass-bg); border: 1px solid rgba(168, 85, 247, 0.2); backdrop-filter: blur(20px); }
         
         /* Layout Ratio: Mobile Friendly */
-        .main-container { display: flex; flex: 1; overflow: hidden; gap: 10px; padding: 10px; }
-        .file-sidebar { width: 260px; display: flex; flex-direction: column; }
-        .editor-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .main-container { display: flex; flex: 1; width: min(100% - 24px, 1500px); margin: 0 auto; overflow: hidden; gap: 14px; padding: 12px; min-height: 0; }
+        #main-ui { width: 100%; }
+        .file-sidebar { width: 300px; min-width: 240px; display: flex; flex-direction: column; min-height: 0; }
+        .editor-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .file-workspace { display: none; flex: 1; min-height: 0; gap: 12px; }
+        .file-workspace.open { display: flex; }
+        #main-ui > section { width: 100%; max-height: 38vh !important; min-height: 220px !important; }
 
         @media (max-width: 768px) {
-            .main-container { flex-direction: column; }
-            .file-sidebar { width: 100%; height: 140px; min-height: 140px; }
-            .editor-area { flex: 1; }
+            .main-container { width: 100%; flex-direction: column; overflow-y: auto; }
+            .file-workspace.open { flex-direction: column; min-height: 55vh; }
+            .file-sidebar { width: 100%; height: 180px; min-height: 180px; }
+            .editor-area { flex: 1; min-height: 45vh; }
         }
 
         .file-item { 
@@ -55,7 +60,11 @@
         <button onclick="sendBroadcast()" class="text-[10px] bg-fuchsia-700/30 border border-fuchsia-500/50 px-4 py-2 rounded-lg font-bold text-fuchsia-400">📢 BROADCAST</button>
     </header>
 
-    <div id="main-ui" class="main-container">
+    <div id="main-ui" class="main-container flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-purple-300 text-sm font-bold tracking-widest uppercase">Admin Dashboard</h2>
+            <button id="file-explorer-toggle" onclick="toggleFileExplorer()" class="px-5 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold tracking-widest shadow-lg">📁 OPEN FILE EXPLORER</button>
+        </div>
         <section class="glass rounded-2xl p-4 overflow-y-auto" style="max-height:42vh;min-height:260px">
             <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                 <div><h2 class="text-purple-300 font-bold text-lg">CREDIT MANAGEMENT</h2><p class="text-[10px] text-gray-400">Users • VPLINK • Claim links • Manual credits</p></div>
@@ -125,6 +134,7 @@
             <h3 class="text-purple-300 text-sm font-bold mb-2">MANUAL CREDIT AUDIT</h3>
             <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">Admin</th><th class="p-2">User</th><th class="p-2">Amount</th><th class="p-2">Note</th><th class="p-2">Time</th></tr></thead><tbody id="credit-audit-table"></tbody></table></div>
         </section>
+        <div id="file-workspace" class="file-workspace w-full">
         <div class="file-sidebar glass rounded-2xl p-2">
             <div class="flex justify-between items-center px-2 mb-2">
                 <span class="text-[10px] font-bold text-purple-400 uppercase tracking-widest">File Explorer</span>
@@ -148,10 +158,20 @@
                 </button>
             </div>
         </div>
+        </div>
     </div>
 
     <script>
         const socket = io();
+
+        function toggleFileExplorer() {
+            const workspace = document.getElementById('file-workspace');
+            const button = document.getElementById('file-explorer-toggle');
+            const opening = !workspace.classList.contains('open');
+            workspace.classList.toggle('open', opening);
+            button.textContent = opening ? '✕ CLOSE FILE EXPLORER' : '📁 OPEN FILE EXPLORER';
+            if (opening) refreshFiles();
+        }
         let currentPass = "";
         let currentFile = "";
 
