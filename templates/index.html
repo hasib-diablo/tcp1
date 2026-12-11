@@ -159,6 +159,10 @@
                 <div class="icon-box text-fuchsia-500 text-xl group-hover:rotate-12">🗣️</div>
             </div>
 
+            <div class="card-bg p-4 flex justify-between items-center">
+                <div><p class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">Credit Balance</p><h3 class="text-2xl font-bold text-purple-100"><span id="credit-balance">0</span> <span class="text-xs text-purple-300">CREDITS</span></h3></div>
+                <button onclick="refreshCreditBalance()" class="btn-op btn-util" style="width:auto;padding:8px 12px">↻ Refresh</button>
+            </div>
             <div class="card-bg p-4 flex justify-between items-center group">
                 <div>
                     <p class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">Uptime</p>
@@ -189,6 +193,7 @@
         <div id="page-credit" class="hidden space-y-4">
             <div class="card-bg p-6 border-t-2 border-violet-500">
                 <h3 class="text-purple-300 font-bold mb-3 uppercase text-xs tracking-widest">🎁 One-Time Credit Claim</h3>
+                <div class="rounded-xl border border-purple-500/30 bg-black/30 p-4 mb-4 flex justify-between items-center"><div><p class="text-[10px] text-purple-300 uppercase tracking-widest">Your balance</p><strong class="text-2xl text-white"><span id="credit-balance-page">0</span> credits</strong></div><button onclick="refreshCreditBalance()" class="text-xs text-purple-300 font-bold">REFRESH</button></div>
                 <p class="text-sm text-gray-300 leading-6 mb-4">Generate a fresh, private claim ID. Every click creates a new ID; previously issued IDs are never assigned to another user.</p>
                 <button id="get-credit-btn" onclick="getCreditLink()" class="btn-op bg-purple-700 text-white hover:bg-purple-600">GET CREDIT</button>
                 <p id="credit-status" class="text-xs text-purple-200/70 mt-3" aria-live="polite"></p>
@@ -302,6 +307,17 @@
             if(activeMenu) activeMenu.classList.add('active-tab');
             document.getElementById('page-title').innerText = '⚡ ' + p.toUpperCase();
             if(window.innerWidth < 1024) toggleMenu();
+        }
+
+        async function refreshCreditBalance() {
+            try {
+                const response = await fetch("/api/me", {cache: "no-store"});
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") throw new Error(data.message || "Could not load credit balance.");
+                const balance = Number(data.credits || 0).toLocaleString();
+                document.getElementById("credit-balance").textContent = balance;
+                document.getElementById("credit-balance-page").textContent = balance;
+            } catch (error) { msg(error.message || "Credit balance unavailable."); }
         }
 
         async function getCreditLink() {
@@ -620,40 +636,26 @@ async function saveFile() {
 }
 
 async function control(action) {
-    const name = document.getElementById('name').value;
-    const uid = document.getElementById('uid').value; // Get UID from input
-    const pw = document.getElementById('pw').value;   // Get PW from input
-
-    if (!name || (action === 'start' && (!uid || !pw))) {
-        msg("MISSING CREDENTIALS");
-        return;
-    }
-
+    const name = document.getElementById('name').value.trim();
+    const uid = document.getElementById('uid').value.trim();
+    const pw = document.getElementById('pw').value;
+    if (!name) return msg("ENTER BOT NICKNAME");
+    if ((action === "start" || action === "restart") && (!uid || !pw)) return msg("ENTER UID AND PASSWORD, THEN SAVE ACCOUNT");
+    localStorage.setItem('bot_name', name);
+    if (uid) localStorage.setItem('bot_uid', uid);
+    if (pw) sessionStorage.setItem('bot_pw', pw);
+    const buttons = document.querySelectorAll('#page-control button[onclick^="control("]');
+    buttons.forEach(button => button.disabled = true);
     try {
-        const res = await fetch('/api/control', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                action: action, 
-                name: name, 
-                uid: uid, 
-                pw: pw 
-            })
-        });
-        
+        const res = await fetch('/api/control', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,name,uid,pw})});
         const data = await res.json();
-        msg(data.message);
-        
-        if (data.running) {
-            document.getElementById('stext').innerText = "RUNNING";
-            document.getElementById('stext').className = "text-green-500 font-bold";
-        } else {
-            document.getElementById('stext').innerText = "STOPPED";
-            document.getElementById('stext').className = "text-fuchsia-500 font-bold";
-        }
-    } catch (e) {
-        msg("CONNECTION ERROR");
-    }
+        if (!res.ok || data.status !== "success") { msg(data.message || "BOT CONTROL FAILED"); return; }
+        msg(data.message || "BOT CONTROL UPDATED");
+        const statusEl = document.getElementById('stext');
+        statusEl.innerText = data.running ? "RUNNING" : "STOPPED";
+        statusEl.className = data.running ? "text-green-400 font-bold" : "text-fuchsia-400 font-bold";
+    } catch (e) { msg("CONNECTION FAILED"); }
+    finally { buttons.forEach(button => button.disabled = false); }
 }
 async function sendBroadcast() {
     const txt = prompt("Enter Global Message:");
@@ -779,6 +781,7 @@ async function addFriend() {
             document.getElementById('name').value = localStorage.getItem('bot_name') || "";
             document.getElementById('uid').value = localStorage.getItem('bot_uid') || "";
             document.getElementById('pw').value = sessionStorage.getItem('bot_pw') || "";
+            refreshCreditBalance();
         };
 
         socket.on('new_log', (m) => {
