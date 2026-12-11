@@ -254,14 +254,10 @@
         async function loadCreditAdmin() {
             try {
                 const d = await creditAdminRequest({action:'overview'});
-                document.getElementById('vplink-state').textContent = 'MANUAL MODE';
+                document.getElementById('vplink-state').textContent = d.vplink && d.vplink.configured ? 'AUTO READY' : 'TOKEN MISSING';
                 document.getElementById('credit-api-state').textContent = d.credit_service.configured ? 'CONFIGURED' : 'MISSING SECRET';
                 document.getElementById('credit-user-count').textContent = d.users.length;
                 document.getElementById('credit-link-count').textContent = d.links.length;
-                const pending = d.links.filter(l => !l.vplink_url && l.claim_url);
-                document.getElementById('convert-link-id').innerHTML = '<option value="">Select generated claim</option>' + pending.map(l =>
-                    '<option value="' + l.id + '">#' + l.id + ' — ' + escapeHtml(l.username || ('User '+l.tcp_user_id)) + ' — ' + escapeHtml(l.claim_id || 'claim pending') + '</option>'
-                ).join('');
                 const couponRows = d.coupons || [];
                 document.getElementById('coupon-count').textContent = couponRows.length + ' coupons';
                 document.getElementById('coupon-table').innerHTML = couponRows.map(c => {
