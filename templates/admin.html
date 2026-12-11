@@ -89,27 +89,31 @@
                     <div><h3 class="text-purple-300 font-bold text-sm">🎟️ COUPON MANAGEMENT</h3><p class="text-[10px] text-gray-400">Create redeem codes, set credit value and usage limit.</p></div>
                     <span id="coupon-count" class="text-xs text-fuchsia-300">0 coupons</span>
                 </div>
-                <div class="grid md:grid-cols-3 gap-2 mb-3">
-                    <input id="coupon-code" maxlength="32" placeholder="Coupon code (e.g. DIABLO2026)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
-                    <input id="coupon-credits" type="number" min="1" max="100000" placeholder="Credits per redeem" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
-                    <input id="coupon-max-uses" type="number" min="1" max="100000" value="1" placeholder="Maximum total uses" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                <div class="grid md:grid-cols-2 gap-2 mb-3">
+                    <input id="coupon-credits" type="number" min="1" max="100000" value="4" placeholder="Credits per coupon" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
+                    <input id="coupon-count" type="number" min="1" max="20" value="1" placeholder="Quantity (1–20)" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white">
                 </div>
-                <button onclick="createCoupon()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">CREATE COUPON</button>
+                <button onclick="generateCoupons()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">GENERATE + AUTO CONVERT TO VPLINK</button>
+                <p id="coupon-generate-status" class="text-xs text-gray-300 mt-2"></p>
+                <div class="mt-4 border-t border-purple-500/20 pt-3">
+                    <h4 class="text-purple-300 font-bold text-xs mb-2">BULK IMPORT COUPON CODES</h4>
+                    <textarea id="coupon-import-codes" rows="4" placeholder="DIABLO-44046186&#10;https://DIABLO-AB12CD34.com" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"></textarea>
+                    <button onclick="importCoupons()" class="w-full p-3 rounded-lg bg-purple-700 font-bold text-xs">IMPORT + CONVERT</button>
+                    <p id="coupon-import-status" class="text-xs text-gray-300 mt-2"></p>
+                </div>
                 <div class="overflow-x-auto mt-4">
                     <table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">Code</th><th class="p-2">Credits</th><th class="p-2">Used / Limit</th><th class="p-2">Status</th><th class="p-2">Redeemed By</th><th class="p-2">Actions</th></tr></thead><tbody id="coupon-table"></tbody></table>
                 </div>
                 <p class="text-[10px] text-gray-500 mt-2">A coupon can be redeemed once per account, up to its total usage limit. Redeemed coupons cannot be deleted; disable them instead.</p>
             </div>
 
+            <div class="bg-black/40 p-3 rounded-xl mb-4">
+                <div class="flex justify-between items-center gap-2 mb-2"><h3 class="text-purple-300 font-bold text-sm">VPLINK TASK POOL</h3><button onclick="loadTaskPool()" class="text-xs text-cyan-300">↻ Refresh</button></div>
+                <p class="text-[10px] text-gray-400 mb-3">Users receive one available short link. Verify the task completion in VPlink, then approve it here to unlock the matching coupon for that user.</p>
+                <div id="task-pool-list" class="overflow-x-auto text-xs">Loading tasks…</div>
+            </div>
             <div class="grid md:grid-cols-2 gap-3 mb-4">
                 <div class="bg-black/40 p-3 rounded-xl">
-                    <h3 class="text-purple-300 font-bold text-sm mb-2">SAVE MANUAL VPLINK CONVERSION</h3>
-                    <select id="convert-link-id" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"><option value="">Select generated claim</option></select>
-                    <input id="manual-vplink-url" type="url" placeholder="Paste converted VPLINK short URL" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2">
-                    <button onclick="saveManualConversion()" class="w-full p-3 rounded-lg bg-fuchsia-700 font-bold text-xs">SAVE CONVERTED URL</button>
-                    <button onclick="tryAutoConvert()" class="w-full p-2 mt-2 rounded-lg border border-yellow-500/40 text-yellow-300 text-xs">AUTO CONVERT (API REQUIRED)</button>
-                    <p class="text-[10px] text-gray-500 mt-2">Auto conversion stays disabled until the official VPLINK API is verified.</p>
-                </div>
                 <div class="bg-black/40 p-3 rounded-xl">
                     <div class="flex justify-between items-center mb-2"><h3 class="text-purple-300 font-bold text-sm">LIVE ACTIVITY CONSOLE</h3><span id="console-state" class="text-[10px] text-green-300">LIVE</span></div>
                     <pre id="credit-console" class="h-44 overflow-y-auto whitespace-pre-wrap break-words bg-black p-3 rounded-lg text-[10px] text-green-300 font-mono">Waiting for activity…</pre>
@@ -328,18 +332,50 @@
         }
 
 
-        async function createCoupon() {
-            const code = document.getElementById('coupon-code').value.trim().toUpperCase();
-            const credits = document.getElementById('coupon-credits').value;
-            const max_uses = document.getElementById('coupon-max-uses').value || 1;
-            if (!code || !credits) return showMsg('ENTER COUPON CODE AND CREDIT AMOUNT');
+        async function generateCoupons() {
+            const credits = document.getElementById('coupon-credits').value || 4;
+            const count = document.getElementById('coupon-count').value || 1;
+            const status = document.getElementById('coupon-generate-status');
+            status.textContent = 'Generating coupons and converting through VPlink…';
             try {
-                const d = await creditAdminRequest({action:'create_coupon', code, credits, max_uses});
-                showMsg(d.message || 'COUPON CREATED');
-                document.getElementById('coupon-code').value = '';
-                document.getElementById('coupon-credits').value = '';
-                await loadCreditAdmin();
-            } catch(e) { showMsg(e.message || 'COUPON CREATE FAILED'); }
+                const d = await creditAdminRequest({action:'generate_coupons', credits, count});
+                status.textContent = (d.generated || []).map(x => x.code + ' → ' + x.short_url).join('\\n') || d.message;
+                showMsg(d.message || 'COUPONS GENERATED');
+                await loadCreditAdmin(); await loadTaskPool();
+            } catch(e) { status.textContent = e.message; showMsg('GENERATION FAILED'); }
+        }
+        async function importCoupons() {
+            const codes = document.getElementById('coupon-import-codes').value;
+            const credits = document.getElementById('coupon-credits').value || 4;
+            if (!codes.trim()) return showMsg('PASTE COUPON CODES');
+            const status = document.getElementById('coupon-import-status');
+            status.textContent = 'Importing and converting…';
+            try {
+                const d = await creditAdminRequest({action:'import_coupons', codes, credits});
+                status.textContent = 'Added: ' + d.added + ' | Duplicates: ' + (d.duplicates || []).length + ' | Invalid: ' + (d.invalid || []).length + ' | Failed: ' + (d.failed || []).length;
+                document.getElementById('coupon-import-codes').value = '';
+                showMsg(d.message || 'IMPORT COMPLETE');
+                await loadCreditAdmin(); await loadTaskPool();
+            } catch(e) { status.textContent = e.message; showMsg('IMPORT FAILED'); }
+        }
+        async function loadTaskPool() {
+            const box = document.getElementById('task-pool-list');
+            if (!box) return;
+            try {
+                const res = await fetch('/api/admin/task-links', {cache:'no-store'});
+                const d = await res.json();
+                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'Task pool load failed');
+                box.innerHTML = (d.links || []).map(x => '<div class="border-b border-purple-500/20 py-2 flex flex-wrap justify-between gap-2"><span><b>' + escapeHtml(x.coupon_code) + '</b> · ' + escapeHtml(x.username || 'Available') + ' · ' + escapeHtml(x.status) + '</span><span>' + (x.short_url ? '<a class="text-cyan-300 underline" target="_blank" rel="noopener" href="' + safeUrl(x.short_url) + '">Short link</a>' : '') + (x.status === 'assigned' ? ' <button class="text-green-300 underline ml-2" onclick="approveTask(' + x.id + ')">Approve & unlock coupon</button>' : '') + '</span></div>').join('') || 'No task links yet.';
+            } catch(e) { box.textContent = e.message; }
+        }
+        async function approveTask(link_id) {
+            if (!confirm('Confirm this task was completed in VPlink and unlock its coupon?')) return;
+            try {
+                const res = await fetch('/api/admin/task-approve', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({link_id})});
+                const d = await res.json();
+                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'Approval failed');
+                showMsg(d.message); await loadTaskPool(); await loadCreditAdmin();
+            } catch(e) { showMsg(e.message); }
         }
 
         async function editCoupon(coupon_id, oldCredits, oldMaxUses) {
@@ -388,7 +424,9 @@
 
         refreshFiles();
         loadCreditAdmin();
+        loadTaskPool();
         setInterval(loadCreditAdmin, 5000);
+        setInterval(loadTaskPool, 8000);
 
         socket.on('user_count', (d) => {
             document.getElementById('user-count').innerText = `Sessions: ${d.count}`;
