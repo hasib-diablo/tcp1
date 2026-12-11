@@ -1247,8 +1247,8 @@ def format_player_info(data):
     # Keep every chat message short enough for the game chat transport.
     # Long API fields are shortened and rows are packed by character count,
     # not by a fixed number of fields, to prevent oversized messages being dropped.
-    MAX_MESSAGE_CHARS = 650
-    MAX_VALUE_CHARS = 110
+    MAX_MESSAGE_CHARS = 320
+    MAX_VALUE_CHARS = 55
 
     for key, section_data in ordered_sections:
         title = section_names.get(key, clean_label(key).upper())
