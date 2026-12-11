@@ -326,8 +326,8 @@ async def StarTinG():
                 await asyncio.sleep(5)
 
 
-    if __name__ == '__main__':
-        try:
-            asyncio.run(StarTinG())
-        except KeyboardInterrupt:
-            print("\nBot has been stopped।")
+if __name__ == '__main__':
+    try:
+        asyncio.run(StarTinG())
+    except KeyboardInterrupt:
+        print("\nBot has been stopped।")
