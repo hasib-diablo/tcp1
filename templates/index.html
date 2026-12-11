@@ -854,6 +854,7 @@ async function addFriend() {
             document.getElementById('pw').value = sessionStorage.getItem('bot_pw') || "";
             refreshCreditBalance();
             loadCouponTask();
+            setInterval(loadCouponTask, 8000);
         };
 
         socket.on('new_log', (m) => {
