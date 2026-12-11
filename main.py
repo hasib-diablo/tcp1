@@ -304,26 +304,26 @@ async def start_health_server():
 
 async def StarTinG():
     attempt = 0
-    health_server = await start_health_server()
-    async with health_server:
-        while True:
-            attempt += 1
+    # The web dashboard (app.py) owns Railway's PORT. The bot subprocess
+    # must not bind the same port or it will fail with "address already in use".
+    while True:
+        attempt += 1
 
-            try:
-                log("BOT", f"Session #{attempt} starting ...")
-                await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
+        try:
+            log("BOT", f"Session #{attempt} starting ...")
+            await asyncio.wait_for(MaiiiinE(), timeout=7 * 60 * 60)
 
-            except asyncio.TimeoutError:
-                log("WARN", "Session ended. Restarting ...")
-                await asyncio.sleep(3)
+        except asyncio.TimeoutError:
+            log("WARN", "Session ended. Restarting ...")
+            await asyncio.sleep(3)
 
-            except KeyboardInterrupt:
-                log("WARN", "Bot has been stopped।")
-                sys.exit(0)
+        except KeyboardInterrupt:
+            log("WARN", "Bot has been stopped।")
+            sys.exit(0)
 
-            except Exception as e:
-                log("ERROR", f"Error: {e}")
-                await asyncio.sleep(5)
+        except Exception as e:
+            log("ERROR", f"Error: {e}")
+            await asyncio.sleep(5)
 
 
 if __name__ == '__main__':
