@@ -1267,7 +1267,7 @@ def format_player_info(data):
             row = f"[b][c][FFFFFF]{label}: {value}"
 
             if current_length + len(row) + 1 > MAX_MESSAGE_CHARS and len(current_lines) > 1:
-                messages.append("\\n".join(current_lines))
+                messages.append("\n".join(current_lines))
                 current_lines = [f"[b][c][FF0000]{title} (CONTINUED)"]
                 current_length = len(current_lines[0])
 
@@ -1279,7 +1279,7 @@ def format_player_info(data):
             current_length += len(row) + 1
 
         if len(current_lines) > 1:
-            messages.append("\\n".join(current_lines))
+            messages.append("\n".join(current_lines))
 
     return messages or ["[b][c][FF0000]No useful player information was available for this UID."]
 
