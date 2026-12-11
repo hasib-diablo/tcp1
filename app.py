@@ -392,7 +392,7 @@ def admin_credit_management():
         )
 
     if action == "create_coupon":
-        code = re.sub(r"\\s+", "", str(data.get("code") or "")).upper()
+        code = str(data.get("code") or "").replace(" ", "").upper()
         try:
             credits = int(data.get("credits"))
             max_uses = int(data.get("max_uses", 1))
@@ -520,7 +520,7 @@ def admin_credit_management():
 @api_login_required
 def redeem_coupon():
     data = request.get_json(silent=True) or {}
-    code = re.sub(r"\\s+", "", str(data.get("code") or "")).upper()
+    code = str(data.get("code") or "").replace(" ", "").upper()
     if not re.fullmatch(r"[A-Z0-9_-]{4,32}", code):
         return jsonify(status="error", message="Enter a valid coupon code."), 400
     user_id = int(session["user_id"])
