@@ -4,6 +4,7 @@ import re
 import sqlite3
 import subprocess
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from functools import wraps
@@ -1117,6 +1118,18 @@ def control_bot():
         if not uid.isdigit():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
+        # Every console start/restart costs one credit. Enforce this on the server.
+        user_id = session.get("user_id")
+        with get_db() as conn:
+            debit = conn.execute(
+                "UPDATE users SET credits = credits - 1 WHERE id = ? AND credits >= 1",
+                (user_id,),
+            )
+            if debit.rowcount != 1:
+                row = conn.execute("SELECT credits FROM users WHERE id = ?", (user_id,)).fetchone()
+                balance = int(row["credits"] or 0) if row else 0
+                return jsonify(status="error", message=f"Not enough credits. 1 credit is required to run the console. Balance: {balance}.", credits=balance), 402
+
         if action == "restart" and running:
             old_proc = current["proc"]
             old_proc.terminate()
@@ -1146,12 +1159,34 @@ def control_bot():
                 env=env,
             )
         except OSError as exc:
-            return jsonify(status="error", message=f"Could not start main.py: {exc}"), 500
+            with get_db() as conn:
+                conn.execute("UPDATE users SET credits = credits + 1 WHERE id = ?", (user_id,))
+            return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded."), 500
 
-        user_sessions[name] = {"proc": proc}
+        expires_at = time.time() + 7200
+        user_sessions[name] = {"proc": proc, "started_at": time.time(), "expires_at": expires_at}
         threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
+
+        def stop_after_two_hours(process, session_name, deadline):
+            while process.poll() is None:
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    try:
+                        process.terminate()
+                        process.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                    with process_lock:
+                        active = user_sessions.get(session_name)
+                        if active and active.get("proc") is process:
+                            user_sessions.pop(session_name, None)
+                    emit_log(session_name, "⏱️ Two-hour run limit reached. Console stopped automatically.")
+                    break
+                time.sleep(min(remaining, 5))
+
+        threading.Thread(target=stop_after_two_hours, args=(proc, name, expires_at), daemon=True).start()
         message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
-        return jsonify(status="success", message=message, running=True)
+        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, credits_spent=1)
 
 
 @socketio.on("connect")
