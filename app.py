@@ -5,7 +5,7 @@ import sqlite3
 import subprocess
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from functools import wraps
 from urllib.parse import urlencode, urljoin
@@ -901,6 +901,80 @@ def proxy_guild():
             return jsonify(success=False, error="Upstream returned invalid JSON"), 502
     except requests.RequestException as exc:
         return jsonify(success=False, error=f"Guild API request failed: {exc}"), 502
+
+
+@app.get("/eventinfo")
+@app.get("/api/eventinfo")
+def event_info():
+    """Return clean Free Fire event, notice and update information."""
+    region = (request.args.get("region") or "bd").strip().upper()
+    if not re.fullmatch(r"[A-Z]{2,3}", region):
+        return jsonify(status="error", message="Invalid region. Use a 2-3 letter region code."), 400
+
+    try:
+        upstream = requests.get(
+            "https://danger-event-info.vercel.app/event",
+            params={"region": region.lower(), "key": "DANGERxEVENT"},
+            timeout=20,
+        )
+        upstream.raise_for_status()
+        payload = upstream.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Unexpected API response")
+    except (requests.RequestException, ValueError):
+        return jsonify(status="error", message="Event information is temporarily unavailable."), 502
+
+    now = int(time.time())
+    dhaka_tz = timezone.utc  # Convert below to Bangladesh time (UTC+06:00).
+
+    def clean_items(items, include_link=True):
+        cleaned = []
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            result = {
+                "title": str(item.get("title") or "Untitled"),
+                "type": str(item.get("type") or "event").lower(),
+            }
+            for field in ("start", "end"):
+                raw = item.get(field)
+                try:
+                    stamp = int(raw)
+                    result[field] = stamp
+                    result[field + "_date"] = datetime.fromtimestamp(
+                        stamp, timezone.utc
+                    ).replace(tzinfo=timezone(timedelta(hours=6))).isoformat(timespec="seconds")
+                except (TypeError, ValueError, OverflowError, OSError):
+                    result[field] = None
+                    result[field + "_date"] = None
+            start, end = result["start"], result["end"]
+            result["status"] = (
+                "upcoming" if start is not None and now < start
+                else "ended" if end is not None and now > end
+                else "live"
+            )
+            if include_link:
+                result["link"] = str(item.get("link") or "").strip() or None
+            else:
+                result["has_link"] = bool(item.get("has_link") or item.get("link"))
+                result["link"] = str(item.get("link") or "").strip() or None
+            cleaned.append(result)
+        return cleaned
+
+    events = clean_items(payload.get("events"))
+    notices = clean_items(payload.get("notices"))
+    updates = clean_items(payload.get("updates"), include_link=False)
+    return jsonify(
+        status="success",
+        region=str(payload.get("region") or region),
+        timestamp=datetime.now(timezone(timedelta(hours=6))).isoformat(timespec="seconds"),
+        total_events=len(events),
+        total_notices=len(notices),
+        total_updates=len(updates),
+        events=events,
+        notices=notices,
+        updates=updates,
+    )
 
 
 @app.get("/api/player_info")
