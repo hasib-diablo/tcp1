@@ -1,8 +1,42 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TCP Control Panel Login</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090711">
+<title>Sign in | HASIB BOTS</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080610;color:#f8f5ff;font:15px system-ui,sans-serif}.card{width:min(92vw,390px);padding:34px;border:1px solid #7137a5;border-radius:20px;background:#151020;box-shadow:0 20px 70px #0008}h1{font-size:21px;letter-spacing:2px;color:#c084fc}label{display:block;margin:18px 0 7px;color:#c4b5fd;font-size:12px}input,button{width:100%;padding:13px;border-radius:9px;border:1px solid #514064;background:#090711;color:white}button{margin-top:20px;background:#9333ea;border:0;font-weight:700;cursor:pointer}#error{color:#fca5a5;min-height:20px;font-size:13px}
-</style></head><body><main class="card"><h1>TCP CONTROL PANEL</h1><p>Sign in to continue.</p><form id="login"><label for="u">USERNAME</label><input id="u" autocomplete="username" required><label for="p">PASSWORD</label><input id="p" type="password" autocomplete="current-password" required><button>LOGIN</button><p id="error" role="alert"></p></form></main>
+:root{color-scheme:dark;--bg:#090711;--panel:#141020;--line:#30233f;--muted:#a69bb8;--text:#f8f5ff;--purple:#a855f7;--cyan:#22d3ee}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 15%,#35145b66,transparent 38%),radial-gradient(ellipse at 90% 85%,#063c4b55,transparent 36%),var(--bg);font:15px Inter,ui-sans-serif,system-ui,sans-serif;color:var(--text)}
+.shell{width:min(100%,980px);min-height:590px;display:grid;grid-template-columns:1fr 1fr;border:1px solid #49315e;border-radius:26px;overflow:hidden;background:#100c19;box-shadow:0 28px 100px #0009}
+.brand{padding:54px 48px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#21102f,#100d1d 60%,#08232b);border-right:1px solid var(--line)}
+.logo{font-weight:900;letter-spacing:3px;font-size:17px}.logo span{color:var(--cyan)}.eyebrow{color:#c084fc;font-size:11px;letter-spacing:3px;font-weight:800;margin:0 0 18px}
+.brand h2{font-size:42px;line-height:1.08;margin:0 0 18px;letter-spacing:-1.5px}.brand h2 span{background:linear-gradient(90deg,#c084fc,#22d3ee);background-clip:text;color:transparent}.brand p{color:#b7abc6;line-height:1.8;max-width:350px}
+.pills{display:flex;gap:9px;flex-wrap:wrap}.pill{border:1px solid #59416b;color:#d9c8ea;border-radius:99px;padding:8px 12px;font-size:11px}
+.form-side{padding:58px 52px;display:flex;flex-direction:column;justify-content:center}.form-side h1{font-size:29px;margin:0 0 8px;letter-spacing:-.7px}.sub{color:var(--muted);margin:0 0 32px}
+label{display:block;color:#d8cce6;font-size:12px;font-weight:700;letter-spacing:.7px;margin:18px 0 8px}input{width:100%;height:49px;border:1px solid #40334e;border-radius:11px;background:#0b0911;color:white;padding:0 14px;font-size:14px;outline:none;transition:.2s}input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #a855f722}
+button{width:100%;height:50px;border:0;border-radius:11px;margin-top:26px;color:#100819;font-weight:900;font-size:14px;letter-spacing:.5px;background:linear-gradient(100deg,#c084fc,#67e8f9);cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+#error{min-height:22px;color:#fca5a5;font-size:13px;margin:14px 0 0}.switch{color:var(--muted);font-size:13px;text-align:center;margin:22px 0 0}.switch a{color:#c4b5fd;text-decoration:none;font-weight:700}.switch a:hover{text-decoration:underline}
+@media(max-width:700px){.shell{grid-template-columns:1fr;min-height:0}.brand{padding:28px 26px;border-right:0;border-bottom:1px solid var(--line);gap:24px}.brand h2{font-size:30px}.brand p{margin-bottom:0}.form-side{padding:34px 26px}.pills{display:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="brand">
+<div class="logo">HASIB <span>BOTS</span></div>
+<div><p class="eyebrow">GUILD GLORY ENGINE</p><h2>Your control.<br><span>Your command.</span></h2><p>Sign in to manage your dashboard, monitor bot activity and access your workspace securely.</p></div>
+<div class="pills"><span class="pill">SECURE ACCESS</span><span class="pill">LIVE CONSOLE</span><span class="pill">BOT CONTROL</span></div>
+</section>
+<section class="form-side">
+<p class="eyebrow">WELCOME BACK</p><h1>Sign in to your account</h1><p class="sub">Enter your account details to continue.</p>
+<form id="login" autocomplete="on">
+<label for="u">USERNAME</label><input id="u" name="username" autocomplete="username" placeholder="Enter your username" required maxlength="24">
+<label for="p">PASSWORD</label><input id="p" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+<button id="submit" type="submit">SIGN IN</button><p id="error" role="alert" aria-live="polite"></p>
+</form>
+<p class="switch">New here? <a href="/register">Create an account</a></p>
+</section>
+</main>
 <script>
-document.getElementById("login").addEventListener("submit",async e=>{e.preventDefault();const out=document.getElementById("error");out.textContent="";try{const r=await fetch("/api/login_auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});const d=await r.json();if(r.ok&&d.status==="success")location.href="/";else out.textContent=d.message||"Login failed";}catch(_){out.textContent="Connection failed";}});
-</script></body></html>
+document.getElementById("login").addEventListener("submit",async e=>{e.preventDefault();const out=document.getElementById("error"),btn=document.getElementById("submit");out.textContent="";btn.disabled=true;btn.textContent="SIGNING IN…";try{const r=await fetch("/api/login_auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});const d=await r.json();if(r.ok&&d.status==="success"){location.href="/";return;}out.textContent=d.message||"Unable to sign in. Check your details.";}catch(_){out.textContent="Connection failed. Please try again.";}finally{btn.disabled=false;btn.textContent="SIGN IN";}});
+</script>
+</body></html>
