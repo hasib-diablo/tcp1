@@ -324,17 +324,8 @@ def index():
 @app.get("/admin-login")
 def admin_login_page():
     if session.get("is_admin"):
-        return redirect(url_for("admin_page"))
+        return render_template("admin.html")
     return render_template("admin_login.html")
-
-
-@app.get("/admin")
-@app.get("/admin-panel")
-@login_required
-def admin_page():
-    if not session.get("is_admin"):
-        return redirect(url_for("admin_login_page"))
-    return render_template("admin.html")
 
 
 @app.get("/api/health")
