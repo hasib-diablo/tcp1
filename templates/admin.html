@@ -653,8 +653,9 @@
         setInterval(() => { if (document.getElementById('user-log-select')?.value) loadSelectedUserLogs(); }, 5000);
 
         socket.on('new_log', (m) => {
-            const selected = document.getElementById('user-log-select')?.selectedOptions?.[0]?.textContent || '';
-            if (selected && m.user && selected.includes(m.user)) loadSelectedUserLogs();
+            // Admin socket receives logs from every user; the API still scopes
+            // the displayed history to the user selected in the dropdown.
+            if (document.getElementById('user-log-select')?.value) loadSelectedUserLogs();
         });
         socket.on('user_count', (d) => {
             document.getElementById('user-count').innerText = `DIABLO GLORY · MASTER CONTROL · Sessions: ${d.count}`; document.getElementById('stat-sessions').textContent = Number(d.count || 0).toLocaleString();
