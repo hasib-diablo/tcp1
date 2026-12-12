@@ -933,13 +933,7 @@ async function addFriend() {
             setInterval(loadCouponTask, 8000);
         };
 
-        socket.on('new_log', (m) => {
-            if (m.user === localStorage.getItem('bot_name')) {
-                const l = document.getElementById('logs'), d = document.createElement('div');
-                d.className = "mb-1 text-purple-200/60 border-l-2 border-purple-500/30 pl-2"; d.innerText = `[${new Date().toLocaleTimeString()}] ${m.data}`;
-                l.appendChild(d); l.scrollTop = l.scrollHeight;
-            }
-        });
+
     </script>
 </body>
 </html>
