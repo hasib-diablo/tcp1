@@ -507,17 +507,20 @@
             } catch(e) { msg("SERVER ERROR"); }
         }
 
-        let uptimeStartedAt = null;
-        function updateStat(run, startedAt = null) {
+        let windowExpiresAt = null;
+        function updateStat(run, startedAt = null, expiresAt = null, remSec = null) {
             const el = document.getElementById('stext');
             if (!el) return;
             el.innerText = run ? "Running" : "Stopped";
             el.className = run ? "text-purple-400 text-xs font-bold uppercase shadow-[0_0_10px_rgba(168,85,247,0.2)]" : "text-fuchsia-500 text-xs font-bold uppercase";
-            if (run && startedAt) {
-                uptimeStartedAt = Number(startedAt);
+            if (expiresAt && Number(expiresAt) > 0) {
+                windowExpiresAt = Number(expiresAt);
+                startTimer();
+            } else if (remSec !== null && Number(remSec) > 0) {
+                windowExpiresAt = Math.floor(Date.now()/1000) + Number(remSec);
                 startTimer();
             } else {
-                uptimeStartedAt = null;
+                windowExpiresAt = null;
                 clearInterval(countdown);
                 const timer = document.getElementById('timer-display');
                 if (timer) timer.innerText = "0h 0m 0s";
@@ -526,12 +529,16 @@
         function startTimer() {
             clearInterval(countdown);
             function update() {
-                if (!uptimeStartedAt) return;
-                const elapsed = Math.max(0, Math.floor(Date.now()/1000 - uptimeStartedAt));
-                const h = Math.floor(elapsed/3600), m = Math.floor((elapsed%3600)/60), s = elapsed%60;
+                if (!windowExpiresAt) return;
+                const remaining = Math.max(0, Math.floor(windowExpiresAt - Date.now()/1000));
+                const h = Math.floor(remaining/3600), m = Math.floor((remaining%3600)/60), s = remaining%60;
                 const timer = document.getElementById('timer-display');
                 if (timer) timer.innerText = `${h}h ${m}m ${s}s`;
-                if (elapsed >= 7200) { clearInterval(countdown); pollControlStatus(); }
+                if (remaining <= 0) {
+                    windowExpiresAt = null;
+                    clearInterval(countdown);
+                    pollControlStatus();
+                }
             }
             update(); countdown = setInterval(update, 1000);
         }
@@ -541,7 +548,7 @@
             try {
                 const res = await fetch('/api/control/status?name='+encodeURIComponent(name), {cache:'no-store'});
                 const d = await res.json();
-                if (res.ok && d.status === 'success') updateStat(!!d.running, d.started_at || null);
+                if (res.ok && d.status === 'success') updateStat(!!d.running, d.started_at, d.expires_at, d.rem_sec);
             } catch (e) {}
         }
 
@@ -575,9 +582,10 @@ async function control(action) {
         const data = await res.json();
         msg(data.message || (res.ok ? "BOT CONTROL UPDATED" : "BOT CONTROL FAILED"));
         if (res.ok && data.status === "success") {
-            updateStat(!!data.running, data.started_at || null);
+            updateStat(!!data.running, data.started_at || null, data.expires_at || null, data.rem_sec);
         } else {
-            updateStat(false, 0);
+            // A failed action must not erase an already purchased run window.
+            await pollControlStatus();
         }
         refreshCreditBalance();
     } catch (e) {
