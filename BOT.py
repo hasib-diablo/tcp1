@@ -11386,99 +11386,99 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
 
     
                             basic = """[b][c][1E90FF]🤖   B A S I C   C O M M A N D S   🤖
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF6A00]/start        [00E5FF]Start match
-[9B59B6]/exit         [2ECC71]Leave squad
+[FFFFFF]/exit         [2ECC71]Leave squad
 [1ABC9C]/3            [F1C40F]Send 3-player invite
 [E84393]/5            [00B894]Send 5-player invite
 [0984E3]/6            [FAB1A0]Send 6-player invite
 [D63031]! (team code) [55EFC4]Join squad
-[6C5CE7]/ghost (team code) [FD79A8]Ghost join squad
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FFFFFF]/ghost (team code) [FD79A8]Ghost join squad
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, basic, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
         
 
                             emotes = """[b][c][1E90FF]🎭   E M O T E   C O M M A N D S   🎭
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF922B]/e [emote]              [2ED573]Send emote to yourself
-[6D214F]/e [uid] [emote]        [18DCFF]Send emote to player
+[FFFFFF]/e [uid] [emote]        [18DCFF]Send emote to player
 [20BF6B]/e list                 [F7B731]Show all emotes
-[A55EEA]/e list names           [26DE81]Show named emotes
+[FFFFFF]/e list names           [26DE81]Show named emotes
 [C][B][FF0000]/yt              [F1C40F]Get YouTube info
 [C][B][00CEC9]/guild           [55EFC4]Get guild info
-[C][B][6C5CE7]/math            [FD79A8]Solve maths
+[C][B][FFFFFF]/math            [FD79A8]Solve maths
 [C][B][FF9F43]/all_event [region]     [1ABC9C]Get multiple region event info
 [C][B][E84393]/item [item_code]     [00B894]Get item information
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, emotes, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)            
 
                             evo = """[b][c][1E90FF]⚡   E V O L U T I O N   E M O T E S   ⚡  
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF6F00]@evos                 [1DD1A1]Start evolution cycle
-[C44569]@sevos                [54A0FF]Stop evolution cycle
+[FFFFFF]@sevos                [54A0FF]Stop evolution cycle
 [10AC84]/evo [num]            [F368E0]Send evo emote (1-18)
-[5F27CD]/evo [uid] [num]      [FECB2F]Send evo emote to player
+[FFFFFF]/evo [uid] [num]      [FECB2F]Send evo emote to player
 [C][B][FF7675]/espam            [00CEC9]Automatic random emote spam
-[C][B][6C5CE7]/estop            [55EFC4]Stop random emote spam
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[C][B][FFFFFF]/estop            [55EFC4]Stop random emote spam
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 """
                             await safe_send_message(response.Data.chat_type, evo, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)            
                                             
 
                             spam_cmnd = """[b][c][1E90FF]🚀   S P A M   C O M M A N D S   🚀
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF7F50]/fast [uid] [emote]        [1ABC9C]Fast emote spam
-[8E44AD]/p [uid] [emote] [num]     [F39C12]Custom emote spam
+[FFFFFF]/p [uid] [emote] [num]     [F39C12]Custom emote spam
 [C0392B]/reject [uid]              [27AE60]Reject spam
 [16A085]/reject_stop               [D35400]Stop reject spam
 [2980B9]/msg [text] [times]        [E84393]Message spam
 [2C3E50]/stop msg                  [A3CB38]Stop message spam
-[6F1E51]/mg [text] [repeats]       [48DBFB]Wave message spam
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FFFFFF]/mg [text] [repeats]       [48DBFB]Wave message spam
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, spam_cmnd, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
 
                             badge_cmnd = """[b][c][1E90FF]🎯   B A D G E   C O M M A N D S   🎯
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF9F1A]/v1 [uid]          [2ECC71]Join Req Craftland Badge
-[6C5CE7]/v2 [uid]          [00CEC9]Join Req New V-Badge
+[FFFFFF]/v2 [uid]          [00CEC9]Join Req New V-Badge
 [E17055]/v3 [uid]          [0984E3]Join Req Moderator Badge
-[9B59B6]/v4 [uid]          [FDCB6E]Join Req Small V-Badge
+[FFFFFF]/v4 [uid]          [FDCB6E]Join Req Small V-Badge
 [D63031]/v5 [uid]          [55EFC4]Join Req Pro Badge
 [1E3799]/spam [uid]        [E056FD]Spam with all badge
 [C][B][FF7F50]/spm [uid]        [2ED573]Spam normal request
 [C][B][FF7F50]/sspm             [2ED573]Stop spam normal request
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, badge_cmnd, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
 
                             ad_cmnd = """[b][c][1E90FF]🔧   A D V A N C E D   C O M M A N D S   🔧
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF793F]/inv [uid]               [1DD1A1]Send group invite
-[5F27CD]/joinroom [id] [pass]    [F368E0]Join custom room
-[C44569]/lag [team_code]         [F7B731]Lag attack squad
+[FFFFFF]/joinroom [id] [pass]    [F368E0]Join custom room
+[FFFFFF]/lag [team_code]         [F7B731]Lag attack squad
 [10AC84]/stop lag                [EE5253]Stop lag attack
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, ad_cmnd, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
 
                             info_cmnd = """[b][c][1E90FF]🔍   I N F O   C O M M A N D S   🔍
-[FF0000]━[FFFF00]━[0000FF]━[FFFF00]━[FF00FF]━[00FFFF]━[FFA500]━[FF1493]━[00FF7F]━[FFD700]━[00CED1]━[9400D3]━[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]─
+[FF0000]━[FFFF00]━[0000FF]━[FFFF00]━[FF00FF]━[00FFFF]━[FFA500]━[FF1493]━[00FF7F]━[FFD700]━[00CED1]━[FFFFFF]━[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]─
 [FF6B6B]/info [uid]             [1ABC9C]Player information
 [6A89CC]/status [uid]           [F8C291]Check player status
 [EB2F06]/gali [name]            [38ADA9]Gali spam message
 [4A69BD]/likes [uid]            [F6B93B]Send 100 likes
 [A65EEA]/ai [question]          [20BF6B]Chat with AI
-[2C2C54]/check (uid)            [E55039]Check Ban Status
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FFFFFF]/check (uid)            [E55039]Check Ban Status
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
 
                             await safe_send_message(response.Data.chat_type, info_cmnd, uid, chat_id, key, iv)
@@ -11486,28 +11486,28 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, LoGinDaTaUncRypTinG, ready_event
 
 
                             about = """[b][1E90FF]❓   H E L P   &   A B O U T   ❓
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF8C00]/help                   [1E90FF]Show this help menu
-[8E44AD]/admin                  [2ECC71]Admin / contact information
+[FFFFFF]/admin                  [2ECC71]Admin / contact information
 [E84393]/quick [code] [emote] [uid]   [F39C12]Quick emote attack
 [C][B][FF6F61]/play [uid] [1-414]     [1ABC9C]Play emotes without emote id's
-[C][B][9B59B6]/bundle [name]     [F1C40F]Show available bundle
+[C][B][FFFFFF]/bundle [name]     [F1C40F]Show available bundle
 [00FF00]/bundle [name] [FFFFFF]Equip Legendary Bundle
-[FF0000]━[FFFF00]━[0000FF]━[FFFF00]━[FF00FF]━[00FFFF]━[FFA500]━[FF1493]━[00FF7F]━[FFD700]━[00CED1]━[9400D3]━[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FF0000]━[FFFF00]━[0000FF]━[FFFF00]━[FF00FF]━[00FFFF]━[FFA500]━[FF1493]━[00FF7F]━[FFD700]━[00CED1]━[FFFFFF]━[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, about, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
                             
 
                             whitelist_cmnd = """[b][1E90FF]🔐  E X T R A C O M M A N D S   🔐
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]
 [FF4757]noob              [1DD1A1]Show surprise 🙀
 [3742FA]/sticker          [2ED573]Show sticker
-[A55EEA]/title            [F7B731]Show titles
+[FFFFFF]/title            [F7B731]Show titles
 [FF6F00]/ig  (username)              [00CEC9]Get Instagram info
-[6F1E51]/tt  (username)            [54A0FF]Get TikTok info
+[FFFFFF]/tt  (username)            [54A0FF]Get TikTok info
 [FF9F43]/lv [uid]        [1ABC9C]Get player level info
-[FF6347]━[32CD32]━[7B68EE]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[8A2BE2]━[DC143C]━[FF8C00]━[BA55D3]━[7CFC00]━[FFC0CB]"""
+[FF6347]━[32CD32]━[FFFFFF]━[FF4500]━[1E90FF]━[ADFF2F]━[FF69B4]━[FFFFFF]━[DC143C]━[FF8C00]━[FFFFFF]━[7CFC00]━[FFC0CB]"""
 
                             await safe_send_message(response.Data.chat_type, whitelist_cmnd, uid, chat_id, key, iv)
                             await asyncio.sleep(0.2)
