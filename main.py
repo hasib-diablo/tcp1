@@ -255,11 +255,11 @@ def print_banner():
     color = get_random_color()
 
     print(f"\033[1;35m{'═' * 60}\033[0m")
-    print(render("💎 DIABLO 💎", colors=["red", "white"], align="center"))
-    print(render("PREMIUM TCP BOT", colors=["red", "white"], align="center"))
-    print(f"\033[1;35m{'═' * 60}\033[0m")
-    print(render("★ EVO • TEAM • MATCH ★", colors=["cyan", "white"], align="center"))
-    print(render("© DIABLO PREMIUM", colors=["yellow", "white"], align="center"))
+    print(render("DIABLO", colors=["red", "cyan"], align="center"))
+    print(render("PREMIUM TCP BOT", colors=["red", "yellow"], align="center"))
+    print(f"\033[1;31m{'═' * 60}\033[0m")
+    print(render("★ EVO • TEAM • MATCH ★", colors=["red", "white"], align="center"))
+    print(render("© DIABLO PREMIUM", colors=["cyan", "white"], align="center"))
     print(f"\033[1;35m{'═' * 60}\033[0m")
 
 def print_box(title, lines, color="\033[1;35m"):
