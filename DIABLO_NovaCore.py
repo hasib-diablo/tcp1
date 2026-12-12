@@ -2266,66 +2266,66 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 if inPuTMsG.strip().lower() in ("/help", "help", "/command", "command", "/hi", "hi", "/hello", "hello", "bot help", "/Ꮪami".lower()):
                     # Multi-page DIABLO help menu using the original BOT.py colour-tag style.
                     help_pages = [
-                        """[b][c][A78BFA]🤖  D I A B L O  B A S I C  C O M M A N D S
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/join <code>       [A78BFA]Join a squad
-[A78BFA]/exit              [A78BFA]Leave squad
-[A78BFA]/e <emote>         [A78BFA]Send named/numbered emote
-[A78BFA]/e <uid> <emote>   [A78BFA]Send emote to player
-[A78BFA]/evo <uid> <num>   [A78BFA]Send evolution emote
-[A78BFA]/evos              [A78BFA]Start evo cycle
-[A78BFA]/sevos             [A78BFA]Stop evo cycle
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]🎭  E M O T E  &  C O S M E T I C S
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/sticker           [A78BFA]Send random sticker
-[A78BFA]/title             [A78BFA]Show titles
-[A78BFA]/alltitles         [A78BFA]Show all titles
-[A78BFA]/b <1-13>          [A78BFA]Send bundle
-[A78BFA]/animation <1-12>  [A78BFA]Send animation
-[A78BFA]/magic <code>      [A78BFA]Magic bundle
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]🔍  P L A Y E R  &  G U I L D  A P I S
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/info <uid>        [A78BFA]Full player profile (multi-part)
-[A78BFA]/status <uid>      [A78BFA]Live player status
-[A78BFA]/check <uid>       [A78BFA]Check Garena ban status
-[A78BFA]/ban <uid>         [A78BFA]Check ban status API
-[A78BFA]/guild <id> [region] [A78BFA]Guild information API
-[A78BFA]/region <uid>      [A78BFA]Player region API
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]🌐  S O C I A L  &  U T I L I T Y  A P I S
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/ig <username>     [A78BFA]Instagram profile info
-[A78BFA]/tt <username>     [A78BFA]TikTok profile info
-[A78BFA]/yt <channel>      [A78BFA]YouTube channel info
-[A78BFA]/ai <question>     [A78BFA]Ask AI (DIABLO API)
-[A78BFA]/mth <expression>  [A78BFA]Math calculator
-[A78BFA]/math <expression> [A78BFA]Math command alias
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/dare             [A78BFA]Get a challenge in English
-[A78BFA]/dare bn          [A78BFA]Get a challenge in Bengali
-[A78BFA]/dare hi          [A78BFA]Get a challenge in Hindi
-[A78BFA]Each challenge includes its penalty and difficulty.
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]💬  M E S S A G E  T O O L S
-[A78BFA]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[A78BFA]/msg [text] [times]        [A78BFA]Message spam
-[A78BFA]/stop msg                  [A78BFA]Stop message spam
-[A78BFA]/mg [text] [repeats]       [A78BFA]Wave message spam
-[A78BFA]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
-                        """[b][c][A78BFA]😂  J O K E S  &  E N T E R T A I N M E N T
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]/joke             [A78BFA]Get a joke in English
-[A78BFA]/joke bn          [A78BFA]Get a joke in Bengali
-[A78BFA]/joke hi          [A78BFA]Get a joke in Hindi
-[A78BFA]Each joke includes a setup and punchline.
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]""",
-                        """[b][c][A78BFA]🛡️  A D M I N  &  C O N T R O L
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]
-[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]━[A78BFA]"""
+                        """[b][c][FFFFFF]🤖  D I A B L O  B A S I C  C O M M A N D S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/join <code>       [FFFFFF]Join a squad
+[FFFFFF]/exit              [FFFFFF]Leave squad
+[FFFFFF]/e <emote>         [FFFFFF]Send named/numbered emote
+[FFFFFF]/e <uid> <emote>   [FFFFFF]Send emote to player
+[FFFFFF]/evo <uid> <num>   [FFFFFF]Send evolution emote
+[FFFFFF]/evos              [FFFFFF]Start evo cycle
+[FFFFFF]/sevos             [FFFFFF]Stop evo cycle
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🎭  E M O T E  &  C O S M E T I C S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/sticker           [FFFFFF]Send random sticker
+[FFFFFF]/title             [FFFFFF]Show titles
+[FFFFFF]/alltitles         [FFFFFF]Show all titles
+[FFFFFF]/b <1-13>          [FFFFFF]Send bundle
+[FFFFFF]/animation <1-12>  [FFFFFF]Send animation
+[FFFFFF]/magic <code>      [FFFFFF]Magic bundle
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🔍  P L A Y E R  &  G U I L D  A P I S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/info <uid>        [FFFFFF]Full player profile (multi-part)
+[FFFFFF]/status <uid>      [FFFFFF]Live player status
+[FFFFFF]/check <uid>       [FFFFFF]Check Garena ban status
+[FFFFFF]/ban <uid>         [FFFFFF]Check ban status API
+[FFFFFF]/guild <id> [region] [FFFFFF]Guild information API
+[FFFFFF]/region <uid>      [FFFFFF]Player region API
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🌐  S O C I A L  &  U T I L I T Y  A P I S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/ig <username>     [FFFFFF]Instagram profile info
+[FFFFFF]/tt <username>     [FFFFFF]TikTok profile info
+[FFFFFF]/yt <channel>      [FFFFFF]YouTube channel info
+[FFFFFF]/ai <question>     [FFFFFF]Ask AI (DIABLO API)
+[FFFFFF]/mth <expression>  [FFFFFF]Math calculator
+[FFFFFF]/math <expression> [FFFFFF]Math command alias
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🎯  F R E E  F I R E  D A R E  &  C H A L L E N G E S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/dare             [FFFFFF]Get a challenge in English
+[FFFFFF]/dare bn          [FFFFFF]Get a challenge in Bengali
+[FFFFFF]/dare hi          [FFFFFF]Get a challenge in Hindi
+[FFFFFF]Each challenge includes its penalty and difficulty.
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]💬  M E S S A G E  T O O L S
+[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[FFFFFF]/msg [text] [times]        [FFFFFF]Message spam
+[FFFFFF]/stop msg                  [FFFFFF]Stop message spam
+[FFFFFF]/mg [text] [repeats]       [FFFFFF]Wave message spam
+[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
+                        """[b][c][FFFFFF]😂  J O K E S  &  E N T E R T A I N M E N T
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/joke             [FFFFFF]Get a joke in English
+[FFFFFF]/joke bn          [FFFFFF]Get a joke in Bengali
+[FFFFFF]/joke hi          [FFFFFF]Get a joke in Hindi
+[FFFFFF]Each joke includes a setup and punchline.
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🛡️  A D M I N  &  C O N T R O L
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]"""
                     ]
                     for page_text in help_pages:
                         try:
