@@ -2323,9 +2323,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/joke hi          [FFFFFF]Get a joke in Hindi
 [FFFFFF]Each joke includes a setup and punchline.
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
-                        """[b][c][FFFFFF]🛡️  A D M I N  &  C O N T R O L
-[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
-[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]"""
+
                     ]
                     for page_text in help_pages:
                         try:
