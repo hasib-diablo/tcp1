@@ -597,115 +597,81 @@ socket.on('new_log', (m) => {
     }
 });
         async function guildApi(type) {
-            const gid = document.getElementById('guild-id').value;
+            const gid = document.getElementById('guild-id').value.trim();
             const reg = document.getElementById('region').value;
-            const uid = localStorage.getItem('bot_uid');
-            const pw = localStorage.getItem('bot_pw');
+            const uid = localStorage.getItem('bot_uid') || '';
+            const pw = localStorage.getItem('bot_pw') || '';
             const resBox = document.getElementById('clan-result');
-            
-            if(!gid) return msg("INPUT REQUIRED!");
-            resBox.innerHTML = `<div class="p-4 text-center animate-pulse text-purple-500 font-bold tracking-widest">📡 ESTABLISHING UPLINK...</div>`;
+
+            if (!gid) return msg("ENTER GUILD ID");
+            if (type === 'join' && (!uid || !pw)) return msg("SAVE YOUR GAME ACCOUNT FIRST");
+
+            resBox.innerHTML = '<div class="p-4 text-center animate-pulse text-purple-400 font-bold">PROCESSING GUILD REQUEST...</div>';
 
             try {
-                const response = await fetch(`/api/proxy_guild?type=${type}&guild_id=${gid}&region=${reg}&uid=${uid}&password=${pw}`);
+                const params = new URLSearchParams({type, guild_id: gid, region: reg, uid, password: pw});
+                const response = await fetch('/api/proxy_guild?' + params.toString());
                 const data = await response.json();
 
-                let meta = `<div class="space-y-4 animate-in fade-in duration-500 font-mono">`;
-                
-                // HEADER METADATA
-                meta += `<div class="text-[10px] text-purple-400 opacity-80 border-b border-purple-500/20 pb-2">
-                    meta:<br>
-                    &nbsp;&nbsp;status: ${data.success !== false ? 'success' : 'failed'}<br>
-                    &nbsp;&nbsp;timestamp: ${new Date().toISOString().replace('T', ' ').substring(0, 19)}Z<br>
-                    &nbsp;&nbsp;region: ${reg.toUpperCase()}<br>
-                    &nbsp;&nbsp;action: ${type.toUpperCase()}
-                </div>`;
-
-                // ERROR HANDLING
-                if (data.success === false || data.error) {
-                    meta += `
-                    <div class="mt-4 border-l-2 border-red-500 pl-3">
-                        <p class="text-red-500 font-bold text-[11px]">system_error:</p>
-                        <p class="text-red-300 text-[10px]">⚠️ code: ${data.error || 'ACCESS_DENIED'}</p>
-                        <p class="text-gray-500 text-[9px] italic">hint: Check UID/Password or Guild Requirements</p>
-                    </div>`;
-                    resBox.innerHTML = meta + `</div>`;
+                if (!response.ok || data.success === false || data.error) {
+                    const friendly = data.message || (
+                        data.error_code === 'GUILD_REQUIREMENTS_NOT_MET'
+                            ? 'The request could not be completed. Check your account details and guild requirements.'
+                            : 'The guild request could not be completed. Please try again.'
+                    );
+                    resBox.innerHTML = `
+                        <div class="rounded-xl border border-red-500/30 bg-red-950/20 p-4 space-y-2">
+                            <p class="text-red-400 font-bold text-sm">REQUEST NOT COMPLETED</p>
+                            <p class="text-gray-200 text-xs">${friendly}</p>
+                            <p class="text-gray-500 text-[10px]">No API or server address details are displayed.</p>
+                        </div>`;
+                    msg("GUILD REQUEST FAILED");
                     return;
                 }
 
-                // GUILD INFO & SEARCH RESULTS
+                let meta = '<div class="space-y-4 animate-in fade-in duration-500">';
                 if (data.GuildName) {
                     meta += `
-                    <div class="border-l-2 border-purple-500 pl-3 space-y-1 mt-2">
-                        <p class="text-fuchsia-400 font-bold uppercase text-[11px]">guild: identity:</p>
-                        <p class="text-white">🎮 name: ${data.GuildName}</p>
-                        <p class="text-white">🆔 id: ${data.GuildId}</p>
-                        <p class="text-white">📊 level: ${data.GuildLevel}</p>
-                        <p class="text-white">📅 created_at: ${data.CreationTime}</p>
-                    </div>
-
                     <div class="border-l-2 border-purple-500 pl-3 space-y-1">
-                        <p class="text-fuchsia-400 font-bold uppercase text-[11px]">capacity:</p>
-                        <p class="text-white">👥 current_members: ${data.CurrentMembers}</p>
-                        <p class="text-white">🚀 max_members: ${data.MaxMembers}</p>
-                        <p class="text-white">🎯 min_level_required: ${data.MinLevelReq}</p>
-                    </div>
-
-                    <div class="border-l-2 border-purple-500 pl-3 space-y-1">
-                        <p class="text-fuchsia-400 font-bold uppercase text-[11px]">progression:</p>
-                        <p class="text-white">🔥 total_activity: ${data.TotalActivityPoints}</p>
-                        <p class="text-white">⚡ weekly_activity: ${data.WeeklyActivityPoints || '0'}</p>
-                    </div>
-
-                    <div class="border-l-2 border-purple-500 pl-3 space-y-1">
-                        <p class="text-fuchsia-400 font-bold uppercase text-[11px]">branding:</p>
-                        <p class="text-white">💬 slogan: ${data.GuildSlogan || 'No Slogan'}</p>
-                        <p class="text-gray-500 text-[9px]">🕒 last_slogan_update: ${data.LastSloganChangeTime || 'N/A'}</p>
+                        <p class="text-fuchsia-400 font-bold text-xs">GUILD PROFILE</p>
+                        <p class="text-white">🎮 Name: ${data.GuildName}</p>
+                        <p class="text-white">🆔 ID: ${data.GuildId || gid}</p>
+                        <p class="text-white">📊 Level: ${data.GuildLevel ?? 'N/A'}</p>
+                        <p class="text-white">👥 Members: ${data.CurrentMembers ?? 'N/A'} / ${data.MaxMembers ?? 'N/A'}</p>
+                        <p class="text-white">🔥 Activity: ${data.TotalActivityPoints ?? 'N/A'}</p>
+                        <p class="text-white">💬 Slogan: ${data.GuildSlogan || 'No slogan'}</p>
                     </div>`;
-
                     if (data.GuildLeader) {
                         const leader = data.GuildLeader;
                         meta += `
-                        <div class="border-l-2 border-fuchsia-500 pl-3 mt-4">
-                            <p class="text-fuchsia-400 font-bold uppercase text-[11px]">leader: profile:</p>
-                            <div class="my-3 relative group w-fit">
-                                <img src="${leader.AvatarUrl}" class="w-20 h-20 rounded border border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.4)]">
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                            </div>
-                            <p class="text-white">👤 name: ${leader.Name}</p>
-                            <p class="text-white">🆔 uid: ${leader.Uid}</p>
-                            <p class="text-white">📊 level: ${leader.Level}</p>
-                            <p class="text-white">❤️ likes: ${leader.Likes}</p>
-                            
+                        <div class="border-l-2 border-fuchsia-500 pl-3 space-y-1">
+                            <p class="text-fuchsia-400 font-bold text-xs">GUILD LEADER</p>
+                            ${leader.AvatarUrl ? `<img src="${leader.AvatarUrl}" alt="Guild leader avatar" class="w-16 h-16 rounded-lg border border-purple-500/40">` : ''}
+                            <p class="text-white">Name: ${leader.Name || 'N/A'}</p>
+                            <p class="text-white">UID: ${leader.Uid || 'N/A'}</p>
+                            <p class="text-white">Level: ${leader.Level ?? 'N/A'}</p>
                         </div>`;
                     }
                 }
-
-                // JOIN / LEAVE RESPONSE
-                if (data.message && !data.GuildName) {
-                    meta += `
-                    <div class="mt-4 border-l-2 border-green-500 pl-3 space-y-2">
-                        <p class="text-green-400 font-bold text-[11px]">command_result:</p>
-                        <p class="text-white">✅ status: REQUEST_SENT</p>
-                        <p class="text-white">💬 message: ${data.message}</p>
-                        <p class="text-gray-400 text-[10px]">🌍 node: ${data.region || reg.toUpperCase()}</p>
+                if (data.message) {
+                    meta += `<div class="rounded-lg border border-green-500/30 bg-green-950/20 p-3">
+                        <p class="text-green-400 font-bold text-xs">REQUEST RESULT</p>
+                        <p class="text-white text-sm">${data.message}</p>
                     </div>`;
                 }
-
-                // MEMBERS LIST (Optional handling if API returns list)
-                if (data.members && Array.isArray(data.members)) {
-                    meta += `<div class="mt-4 border-l-2 border-violet-500 pl-3"><p class="text-violet-400 font-bold text-[11px]">members_list:</p>`;
-                    data.members.forEach(m => {
-                        meta += `<p class="text-white text-[10px] ml-2">👤 ${m.Name} (LV.${m.Level})</p>`;
+                if (Array.isArray(data.members)) {
+                    meta += '<div class="space-y-1"><p class="text-fuchsia-400 font-bold text-xs">GUILD MEMBERS</p>';
+                    data.members.forEach(member => {
+                        meta += `<p class="text-gray-200 text-xs">${member.Name || 'Player'} · LV.${member.Level ?? 'N/A'}</p>`;
                     });
-                    meta += `</div>`;
+                    meta += '</div>';
                 }
-
-                meta += `</div>`;
+                meta += '</div>';
                 resBox.innerHTML = meta;
-
-            } catch (e) {
-                resBox.innerHTML = `<div class="p-4 border border-red-900/50 bg-red-900/20 text-red-500 font-bold">⚠️ SYSTEM BREACH: API OFFLINE</div>`;
+                msg("GUILD REQUEST COMPLETED");
+            } catch (error) {
+                resBox.innerHTML = '<div class="rounded-xl border border-red-500/30 bg-red-950/20 p-4"><p class="text-red-400 font-bold text-sm">CONNECTION ERROR</p><p class="text-gray-300 text-xs">Unable to complete the request right now. Please try again.</p></div>';
+                msg("GUILD SERVICE UNAVAILABLE");
             }
         }
 
