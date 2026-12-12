@@ -831,11 +831,19 @@ async function control(action) {
     try {
         const res = await fetch('/api/control', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,name,uid,pw})});
         const data = await res.json();
-        if (!res.ok || data.status !== "success") { msg(data.message || "BOT CONTROL FAILED"); return; }
+        // A duplicate Start is an informational state, not a control failure.
+        if (res.status === 409 && data.running === true) {
+            msg("BOT IS ALREADY RUNNING");
+            await pollControlStatus();
+            return;
+        }
+        if (!res.ok || data.status !== "success") {
+            msg(data.message || "BOT CONTROL FAILED");
+            await pollControlStatus();
+            return;
+        }
         msg(data.message || "BOT CONTROL UPDATED");
-        const statusEl = document.getElementById('stext');
-        statusEl.innerText = data.running ? "RUNNING" : "STOPPED";
-        statusEl.className = data.running ? "text-green-400 font-bold" : "text-fuchsia-400 font-bold";
+        await pollControlStatus();
     } catch (e) { msg("CONNECTION FAILED"); }
     finally { buttons.forEach(button => button.disabled = false); }
 }
