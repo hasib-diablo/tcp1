@@ -133,9 +133,13 @@ def init_user_db():
                 session_name TEXT NOT NULL,
                 started_at REAL NOT NULL,
                 expires_at REAL NOT NULL,
+                paused_at REAL,
                 PRIMARY KEY(user_id, session_name)
             )
         """)
+        window_columns = {row["name"] for row in conn.execute("PRAGMA table_info(bot_run_windows)").fetchall()}
+        if "paused_at" not in window_columns:
+            conn.execute("ALTER TABLE bot_run_windows ADD COLUMN paused_at REAL")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS credit_link_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1358,7 +1362,21 @@ def control_bot():
                 proc.kill()
                 proc.wait(timeout=3)
             user_sessions.pop(name, None)
-            return jsonify(status="success", message="BOT STOPPED", running=False)
+            paused_at = time.time()
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE bot_run_windows SET paused_at=? WHERE user_id=? AND session_name=? AND expires_at>?",
+                    (paused_at, session.get("user_id"), name, paused_at),
+                )
+                window = conn.execute(
+                    "SELECT started_at, expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+                    (session.get("user_id"), name),
+                ).fetchone()
+            remaining = max(0, int(float(window["expires_at"]) - float(window["paused_at"] or paused_at))) if window else 0
+            return jsonify(status="success", message="BOT STOPPED — TIMER PAUSED", running=False,
+                started_at=float(window["started_at"]) if window else None,
+                expires_at=float(window["expires_at"]) if window else None,
+                rem_sec=remaining)
 
         if action not in {"start", "restart"}:
             return jsonify(status="error", message="Unsupported action"), 400
@@ -1379,12 +1397,20 @@ def control_bot():
         newly_charged = False
         with get_db() as conn:
             window = conn.execute(
-                "SELECT started_at, expires_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+                "SELECT started_at, expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
                 (user_id, name),
             ).fetchone()
-            if window and float(window["expires_at"]) > now:
+            window_remaining = 0
+            if window:
+                reference_time = float(window["paused_at"]) if window["paused_at"] is not None else now
+                window_remaining = int(float(window["expires_at"]) - reference_time)
+            if window and window_remaining > 0:
                 started_at = float(window["started_at"])
-                expires_at = float(window["expires_at"])
+                expires_at = now + window_remaining
+                conn.execute(
+                    "UPDATE bot_run_windows SET expires_at=?, paused_at=NULL WHERE user_id=? AND session_name=?",
+                    (expires_at, user_id, name),
+                )
             else:
                 debit = conn.execute(
                     "UPDATE users SET credits = credits - 4 WHERE id = ? AND credits >= 4",
@@ -1398,10 +1424,10 @@ def control_bot():
                 started_at = now
                 expires_at = now + 7200
                 conn.execute(
-                    """INSERT INTO bot_run_windows (user_id, session_name, started_at, expires_at)
-                       VALUES (?, ?, ?, ?)
+                    """INSERT INTO bot_run_windows (user_id, session_name, started_at, expires_at, paused_at)
+                       VALUES (?, ?, ?, ?, NULL)
                        ON CONFLICT(user_id, session_name) DO UPDATE SET
-                         started_at=excluded.started_at, expires_at=excluded.expires_at""",
+                         started_at=excluded.started_at, expires_at=excluded.expires_at, paused_at=NULL""",
                     (user_id, name, started_at, expires_at),
                 )
 
@@ -1522,14 +1548,15 @@ def control_status():
     # the same remaining time after Stop, Start, or Restart.
     with get_db() as conn:
         window = conn.execute(
-            "SELECT started_at, expires_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+            "SELECT started_at, expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
             (user_id, name),
         ).fetchone()
 
     if window:
         started_at = float(window["started_at"])
         expires_at = float(window["expires_at"])
-        rem_sec = max(0, int(expires_at - now))
+        reference_time = float(window["paused_at"]) if window["paused_at"] is not None else now
+        rem_sec = max(0, int(expires_at - reference_time))
     elif running:
         started_at = float(current.get("started_at", now))
         expires_at = float(current.get("expires_at", now))
