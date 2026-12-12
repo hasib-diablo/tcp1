@@ -28,7 +28,8 @@ def load_bot_credentials():
             raise ValueError("BOT_UID must contain digits only.")
         return env_uid, env_password
 
-    config_path = Path(__file__).resolve().with_name("bot.txt")
+    configured_path = os.environ.get("BOT_CONFIG_PATH", "").strip()
+    config_path = Path(configured_path).resolve() if configured_path else Path(__file__).resolve().with_name("bot.txt")
     if not config_path.is_file():
         raise FileNotFoundError(
             f"{config_path.name} not found. Create it with bot_uid=... and bot_password=..."
