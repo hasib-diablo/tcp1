@@ -537,10 +537,17 @@
             if (!el) return;
             el.innerText = run ? "Running" : "Stopped";
             el.className = run ? "text-purple-400 text-xs font-bold uppercase shadow-[0_0_10px_rgba(168,85,247,0.2)]" : "text-fuchsia-500 text-xs font-bold uppercase";
-            if (expiresAt && Number(expiresAt) > 0) {
+            if (run && expiresAt && Number(expiresAt) > 0) {
                 windowExpiresAt = Number(expiresAt);
                 startTimer();
-            } else if (remSec !== null && Number(remSec) > 0) {
+            } else if (!run && remSec !== null && Number(remSec) > 0) {
+                windowExpiresAt = null;
+                clearInterval(countdown);
+                const remaining = Math.max(0, Math.floor(Number(remSec)));
+                const h = Math.floor(remaining/3600), m = Math.floor((remaining%3600)/60), s = remaining%60;
+                const timer = document.getElementById('timer-display');
+                if (timer) timer.innerText = `${h}h ${m}m ${s}s (PAUSED)`;
+            } else if (run && remSec !== null && Number(remSec) > 0) {
                 windowExpiresAt = Math.floor(Date.now()/1000) + Number(remSec);
                 startTimer();
             } else {
