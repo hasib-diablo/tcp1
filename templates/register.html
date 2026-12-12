@@ -76,7 +76,7 @@ async function createDeviceFingerprint(){
     String(navigator.deviceMemory || ""),
     String(navigator.maxTouchPoints || 0),
     String(window.devicePixelRatio || 1),
-    navigator.userAgent || ""
+    ""
   ];
   try {
     const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
