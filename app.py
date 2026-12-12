@@ -302,8 +302,13 @@ def register_auth():
     client_ip = (request.remote_addr or "").strip()
     if not client_ip:
         return jsonify(status="error", message="Unable to verify this connection. Please try again."), 400
+    ip_hash_key = (
+        os.environ.get("SIGNUP_IP_HASH_KEY")
+        or os.environ.get("SECRET_KEY")
+        or "tcp-bot-signup-ip-lock-v1"
+    )
     ip_hash = hmac.new(
-        str(app.config["SECRET_KEY"]).encode("utf-8"),
+        ip_hash_key.encode("utf-8"),
         client_ip.encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
