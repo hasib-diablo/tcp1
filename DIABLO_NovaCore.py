@@ -377,17 +377,22 @@ async def SEndPacKeT(OnLinE, ChaT, TypE, PacKeT):
         online_writer.write(PacKeT); await online_writer.drain()
 
 
-async def safe_send_message(chat_type, message, uid, chat_id, key, iv, max_retries=3):
+async def safe_send_message(chat_type, message, uid, chat_id, key, iv, max_retries=4):
+    """Send chat text reliably, retrying transient packet/socket failures."""
     for attempt in range(max_retries):
         try:
+            writer = whisper_writer
+            if writer is None or writer.is_closing():
+                raise ConnectionError("Chat connection is not ready")
             packet = await SEndMsG(chat_type, message, uid, chat_id, key, iv)
-            if packet:
-                await SEndPacKeT(whisper_writer, online_writer, 'ChaT', packet)
-                return True
+            if not packet:
+                raise RuntimeError("Message packet was empty")
+            await SEndPacKeT(writer, online_writer, 'ChaT', packet)
+            return True
         except Exception as e:
-            print(f"❌ Send fail (attempt {attempt+1}): {e}")
+            print(f"❌ Send fail (attempt {attempt + 1}/{max_retries}): {e}")
             if attempt < max_retries - 1:
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(0.6 * (attempt + 1))
     return False
 
 
@@ -395,7 +400,7 @@ async def safe_send_message(chat_type, message, uid, chat_id, key, iv, max_retri
 # WELCOME (invite accept করার পর delay দিয়ে)
 # ═══════════════════════════════════════════════════════════════
 
-HELP_DELAY = 0.1
+HELP_DELAY = 0.3
 WELCOME_DELAY = 1
 WELCOME_COOLDOWN = 1800
 
@@ -2325,14 +2330,12 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
 
                     ]
-                    for page_text in help_pages:
-                        try:
-                            P = await SEndMsG(XX, page_text, uid, chat_id, key, iv)
-                            if P:
-                                await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                            await asyncio.sleep(HELP_DELAY)
-                        except Exception as help_error:
-                            print(f"DIABLO help send error: {help_error}")
+                    for page_number, page_text in enumerate(help_pages, start=1):
+                        sent = await safe_send_message(XX, page_text, uid, chat_id, key, iv, max_retries=4)
+                        if not sent:
+                            print(f"DIABLO help page {page_number}/{len(help_pages)} failed after retries")
+                            break
+                        await asyncio.sleep(HELP_DELAY)
 
                 elif inPuTMsG.strip().lower() in ("/admin", "/addmin"):
                     msg = """[b][c][FFFFFF]DEVELOPER: DIABLO
