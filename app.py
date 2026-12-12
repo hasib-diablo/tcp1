@@ -2,6 +2,8 @@ import os
 import sys
 import re
 import sqlite3
+import hashlib
+import hmac
 import subprocess
 import threading
 import time
@@ -12,6 +14,7 @@ from urllib.parse import urlencode, urljoin
 from html.parser import HTMLParser
 
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import requests
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
@@ -24,6 +27,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
 )
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 socketio = SocketIO(app, cors_allowed_origins=[], async_mode="threading")
 
 PANEL_USER = os.environ.get("PANEL_USER", "admin")
@@ -107,6 +111,14 @@ def init_user_db():
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "credits" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN credits INTEGER NOT NULL DEFAULT 0")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS signup_ip_locks (
+                ip_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL UNIQUE,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS credit_link_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -284,16 +296,43 @@ def register_auth():
         return jsonify(status="error", message="Username must be 3–24 characters (letters, numbers, dot, _ or -)."), 400
     if len(password) < 8 or len(password) > 128:
         return jsonify(status="error", message="Password must be 8–128 characters."), 400
+
+    # One welcome-credit registration per public IP. This lock is stored server-side,
+    # so logging out, clearing browser data, or switching browsers does not reset it.
+    client_ip = (request.remote_addr or "").strip()
+    if not client_ip:
+        return jsonify(status="error", message="Unable to verify this connection. Please try again."), 400
+    ip_hash = hmac.new(
+        str(app.config["SECRET_KEY"]).encode("utf-8"),
+        client_ip.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    created_at = datetime.now(timezone.utc).isoformat()
     try:
         with get_db() as conn:
+            if conn.execute("SELECT 1 FROM signup_ip_locks WHERE ip_hash=?", (ip_hash,)).fetchone():
+                return jsonify(
+                    status="error",
+                    code="ACCOUNT_ALREADY_EXISTS",
+                    message="You already have an account. Please log in instead of creating another one."
+                ), 409
+            if conn.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (username,)).fetchone():
+                return jsonify(status="error", message="That username is already taken."), 409
+            cursor = conn.execute(
+                "INSERT INTO users (username, password_hash, role, created_at, credits) VALUES (?, ?, 'user', ?, 4)",
+                (username, generate_password_hash(password), created_at)
+            )
             conn.execute(
-                "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'user', ?)",
-                (username, generate_password_hash(password), datetime.now(timezone.utc).isoformat())
+                "INSERT INTO signup_ip_locks (ip_hash, user_id, created_at) VALUES (?, ?, ?)",
+                (ip_hash, cursor.lastrowid, created_at)
             )
     except sqlite3.IntegrityError:
-        return jsonify(status="error", message="That username is already taken."), 409
-    return jsonify(status="success", message="Account created. You can now sign in."), 201
-
+        return jsonify(
+            status="error",
+            code="ACCOUNT_ALREADY_EXISTS",
+            message="You already have an account. Please log in instead of creating another one."
+        ), 409
+    return jsonify(status="success", message="Account created. 4 welcome credits have been added.", credits=4), 201
 
 @app.post("/api/login_auth")
 def login_auth():
