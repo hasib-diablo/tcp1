@@ -17,13 +17,40 @@ label{display:block;color:#d8cce6;font-size:12px;font-weight:700;letter-spacing:
 button{width:100%;height:50px;border:0;border-radius:11px;margin-top:26px;color:#100819;font-weight:900;font-size:14px;letter-spacing:.5px;background:linear-gradient(100deg,#c084fc,#67e8f9);cursor:pointer}button:disabled{opacity:.6;cursor:wait}
 #error{min-height:22px;color:#fca5a5;font-size:13px;margin:14px 0 0}.switch{color:var(--muted);font-size:13px;text-align:center;margin:22px 0 0}.switch a{color:#c4b5fd;text-decoration:none;font-weight:700}.switch a:hover{text-decoration:underline}
 @media(max-width:700px){.shell{grid-template-columns:1fr;min-height:0}.brand{padding:28px 26px;border-right:0;border-bottom:1px solid var(--line);gap:24px}.brand h2{font-size:30px}.brand p{margin-bottom:0}.form-side{padding:34px 26px}.pills{display:none}}
+
+.character-art{position:absolute;right:-8%;top:7%;width:76%;height:88%;z-index:-1;opacity:.76;pointer-events:none;filter:drop-shadow(0 0 26px #7c3aed66)}
+.character-art svg{width:100%;height:100%;overflow:visible}
+.brand{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 42%,#451080 0%,transparent 48%),linear-gradient(145deg,#08070f,#120a25 62%,#05070c)!important}
+.brand:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#08070f 0%,#08070f99 35%,transparent 100%);pointer-events:none}
+.brand-copy{position:relative;z-index:2;text-shadow:0 2px 18px #000}
+.logo span{color:#b78aff!important}
+.brand h2 span{background:linear-gradient(90deg,#b48aff,#55dfff)!important;background-clip:text!important}
 </style>
 </head>
 <body>
 <main class="shell">
-<section class="brand">
-<div class="logo">HASIB <span>BOTS</span></div>
-<div><p class="eyebrow">GUILD GLORY ENGINE</p><h2>Your control.<br><span>Your command.</span></h2><p>Sign in to manage your dashboard, monitor bot activity and access your workspace securely.</p></div>
+<section class="brand"><div class="character-art" aria-hidden="true">
+<svg viewBox="0 0 520 650" role="presentation">
+<defs>
+ <linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#160d2b"/><stop offset=".5" stop-color="#34205e"/><stop offset="1" stop-color="#070a17"/></linearGradient>
+ <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d946ef"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="310" cy="280" r="205" fill="#6818b8" opacity=".14"/>
+<path d="M105 610 Q120 470 205 420 L250 385 345 405 Q450 465 485 650Z" fill="url(#armor)" stroke="#8b5cf6" stroke-width="4"/>
+<path d="M210 430 L165 540 235 505 270 610 305 505 375 555 345 425" fill="#090b19" stroke="#22d3ee" stroke-opacity=".55" stroke-width="3"/>
+<path d="M175 250 Q160 90 290 72 Q420 86 410 260 L370 340 225 340Z" fill="#090812" stroke="#8b5cf6" stroke-width="4"/>
+<path d="M192 220 Q145 115 230 50 L215 155 280 20 280 140 350 45 332 160 405 100 375 235Z" fill="#080713" stroke="#a855f7" stroke-width="4"/>
+<path d="M205 230 Q215 165 300 160 Q380 175 382 260 L350 365 260 390 205 320Z" fill="#17152b" stroke="#5b3b9c" stroke-width="3"/>
+<path d="M215 260 L275 275 250 290Z M310 275 L375 255 340 293Z" fill="#d946ef" filter="url(#glow)"/>
+<path d="M270 315 L315 315 292 330Z" fill="#080812"/>
+<path d="M190 245 L130 310 205 290 M385 230 L455 300 390 285" fill="#0b0b18" stroke="#22d3ee" stroke-width="4"/>
+<path d="M230 365 L195 410 260 450 295 390 340 450 380 405 345 350" fill="#090a16" stroke="#a855f7" stroke-width="4"/>
+<path d="M100 120 L60 40 150 92 170 15 210 100 M395 100 L455 28 440 130 500 95" fill="none" stroke="url(#neon)" stroke-width="7" filter="url(#glow)"/>
+<path d="M70 450 L130 405 M420 475 L490 400 M40 550 L115 510" stroke="#22d3ee" stroke-width="3" opacity=".65"/>
+</svg></div>
+<div class="logo">TCP <span>BOT</span></div>
+<div class="brand-copy"><p class="eyebrow">TCP BOT CONTROL</p><h2>Your control.<br><span>Your command.</span></h2><p>Sign in to manage TCP BOT dashboard, monitor bot activity and access your workspace securely.</p></div>
 <div class="pills"><span class="pill">SECURE ACCESS</span><span class="pill">LIVE CONSOLE</span><span class="pill">BOT CONTROL</span></div>
 </section>
 <section class="form-side">
