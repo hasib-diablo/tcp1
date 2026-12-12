@@ -1426,6 +1426,8 @@ def control_bot():
         now = time.time()
         newly_charged = False
         with get_db() as conn:
+            # Serialize billing decisions across requests/workers before reading the run window.
+            conn.execute("BEGIN IMMEDIATE")
             window = conn.execute(
                 "SELECT started_at, expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
                 (user_id, name),
@@ -1504,6 +1506,34 @@ def control_bot():
                     conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
                     conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
             return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded." if newly_charged else f"Could not start main.py: {exc}. Your existing 2-hour window remains active."), 500
+
+        # Do not report a successful Start (or keep a charge) if main.py exits immediately.
+        try:
+            proc.wait(timeout=2.0)
+            exit_code = proc.returncode
+        except subprocess.TimeoutExpired:
+            exit_code = None
+
+        if exit_code is not None:
+            failed_at = time.time()
+            with get_db() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                if newly_charged:
+                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
+                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
+                else:
+                    # Preserve the existing paid time, but pause it because no process stayed alive.
+                    conn.execute(
+                        "UPDATE bot_run_windows SET paused_at=? WHERE user_id=? AND session_name=?",
+                        (failed_at, user_id, name),
+                    )
+            return jsonify(
+                status="error",
+                message=(f"Bot exited during startup (code {exit_code}). 4 credits refunded."
+                         if newly_charged else f"Bot exited during startup (code {exit_code}). Existing credits were not charged; timer paused."),
+                running=False,
+                credits_refunded=(4 if newly_charged else 0),
+            ), 500
 
         user_sessions[session_key] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id, "name": name}
         threading.Thread(target=stream_logs, args=(proc, name, user_id), daemon=True).start()
