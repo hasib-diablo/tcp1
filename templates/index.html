@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Free trail | Master Panel</title>
+    <title>DIABLO TCP | Control Panel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
@@ -158,6 +158,30 @@
         .telegram-dismiss { min-height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);color:#c4b5d4;font-size:11px;font-weight:700;background:rgba(255,255,255,.04); }
         .telegram-close { color:#a78bbd;font-size:22px;line-height:1;padding:2px 5px; }
         @media(max-width:480px) { .telegram-notice { margin-left:10px;margin-right:10px;padding:13px; } .telegram-icon { width:36px;height:36px;flex-basis:36px;font-size:18px; } .telegram-join { width:100%; } }
+
+    
+        /* DIABLO red/black dashboard palette */
+        :root{--neon-purple:#ef4444;--neon-fuchsia:#fb5252;--neon-violet:#b91c1c;--glass-bg:rgba(20,12,12,.78);--glass-border:rgba(239,68,68,.28)}
+        body{background:radial-gradient(circle at top,#2b0c0c 0%,#080808 72%)!important}
+        .sidebar{background:rgba(12,8,8,.98)!important;border-right-color:#dc2626!important;box-shadow:5px 0 25px rgba(220,38,38,.16)!important}
+        .card-bg{background:linear-gradient(145deg,rgba(28,18,18,.94),rgba(12,12,12,.96))!important;border-color:rgba(239,68,68,.22)!important}
+        .brand-mark{background:linear-gradient(145deg,#ef4444,#7f1d1d)!important;box-shadow:0 7px 22px rgba(239,68,68,.24)!important;border-color:rgba(252,165,165,.35)!important}
+        .rgb-text{background:linear-gradient(90deg,#ff7777,#fca5a5,#dc2626)!important;-webkit-background-clip:text!important}
+        .btn-start{background:rgba(185,28,28,.16)!important;color:#fecaca!important;border-color:#ef4444!important}
+        .btn-stop{background:rgba(127,29,29,.2)!important;border-color:#b91c1c!important}
+        .btn-restart{background:rgba(153,27,27,.18)!important;color:#fecaca!important;border-color:#dc2626!important}
+        .btn-force{background:#3b1010!important;color:#fecaca!important;border-color:#991b1b!important}
+        .active-tab{color:#ff7777!important;background:rgba(185,28,28,.17)!important;border-left-color:#ef4444!important}
+        #toast{background:#250d0d!important;border-color:#ef4444!important;color:#ff8585!important}
+        input:focus,select:focus{border-color:#ef4444!important;box-shadow:0 0 10px rgba(239,68,68,.2)!important}
+        [class*="text-purple-"],[class*="text-fuchsia-"]{color:#ff8585!important}
+        [class*="border-purple-"],[class*="border-fuchsia-"]{border-color:rgba(239,68,68,.32)!important}
+        [class*="bg-purple-"],[class*="bg-fuchsia-"]{background-color:rgba(127,29,29,.38)!important}
+        ::-webkit-scrollbar-thumb{background:#7f1d1d!important}
+        ::-webkit-scrollbar-thumb:hover{background:#ef4444!important}
+        .telegram-notice{background:linear-gradient(115deg,rgba(55,16,16,.96),rgba(18,12,12,.98))!important;border-color:rgba(239,68,68,.38)!important;box-shadow:0 12px 32px rgba(0,0,0,.22),inset 3px 0 0 rgba(248,113,113,.8)!important}
+        .telegram-icon{background:rgba(185,28,28,.2)!important;border-color:rgba(248,113,113,.3)!important;color:#ffb4b4!important}
+        .telegram-join{background:linear-gradient(100deg,#991b1b,#dc2626)!important;box-shadow:0 6px 18px rgba(153,27,27,.25)!important}
 
     </style>
 </head>
