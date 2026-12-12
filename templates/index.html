@@ -912,7 +912,7 @@ async function addFriend() {
                 resBox.innerHTML = meta;
 
             } catch (e) {
-                resBox.innerHTML = `<p class="text-red-500 font-bold uppercase">SIGNAL LOST: RIZERX API OFFLINE</p>`;
+                resBox.innerHTML = `<p class="text-red-500 font-bold uppercase">REQUEST FAILED</p>`;
             }
         }
         async function fetchFriendList() {
