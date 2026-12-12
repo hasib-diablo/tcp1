@@ -94,6 +94,11 @@
         }
 
     
+        .admin-scroll-panel{max-height:360px;min-height:90px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#78613c #17131f}
+        .admin-scroll-panel::-webkit-scrollbar{width:7px;height:7px}
+        .admin-scroll-panel::-webkit-scrollbar-track{background:#17131f;border-radius:12px}
+        .admin-scroll-panel::-webkit-scrollbar-thumb{background:#78613c;border-radius:12px}
+        #user-live-log-output{height:300px;max-height:42vh}
         /* Refined admin workspace theme */
         body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: radial-gradient(ellipse at 50% -20%, #24113d 0%, #0b0912 52%, #07070b 100%); }
         .glass { background: linear-gradient(145deg, rgba(25,18,38,.97), rgba(12,11,18,.97)); border-color: rgba(168,85,247,.22); border-radius: 17px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
@@ -199,14 +204,13 @@
             <div class="admin-toolbar"><input id="admin-search" type="search" placeholder="Search users, coupons, history..." oninput="filterAdminTables(this.value)"><button onclick="refreshAdminData()" class="px-4 py-3 rounded-xl bg-stone-200 text-stone-900 text-xs font-bold">⟳ Refresh data</button><button id="file-explorer-toggle" onclick="toggleFileExplorer()" class="px-4 py-3 rounded-xl text-xs font-bold">📁 File explorer</button></div>
         </div>
         <nav class="admin-nav">
-            <a href="#credit-overview">◉ Overview</a><a href="#credit-overview">♙ Credit tools</a><a href="#activity-heading">⌁ Live activity</a><a href="#coupon-heading">✳ Coupons</a><a href="#task-heading">↗ VPLINK Tasks</a><a href="#users-heading">♟ Users</a><a href="#history-heading">◷ History</a><a href="#file-workspace" onclick="setTimeout(refreshFiles,100)">▤ File explorer</a>
+            <a href="#credit-overview">◉ Overview</a><a href="#credit-overview">♙ Credit tools</a><a href="#activity-heading">⌁ Live activity</a><a href="#coupon-heading">✳ Coupons</a><a href="#task-heading">↗ VPLINK Tasks</a><a href="#users-heading">♟ Users</a><a href="#audit-heading">◷ Credit audit</a><a href="#file-workspace" onclick="setTimeout(refreshFiles,100)">▤ File explorer</a>
         </nav>
         <div class="admin-stats">
             <div class="admin-stat"><small>Total users</small><strong id="stat-users">—</strong></div>
             <div class="admin-stat"><small>Credits remaining</small><strong id="stat-credits">—</strong></div>
             <div class="admin-stat"><small>Coupons</small><strong id="stat-coupons">—</strong></div>
-            <div class="admin-stat"><small>Claim links</small><strong id="stat-links">—</strong></div>
-            <div class="admin-stat"><small>VPLINK status</small><strong id="stat-vplink" style="font-size:15px">Checking</strong></div>
+            
             <div class="admin-stat"><small>Live sessions</small><strong id="stat-sessions">0</strong></div>
         </div>
         <section id="credit-overview" class="glass rounded-2xl p-4 overflow-y-auto">
@@ -215,19 +219,10 @@
                 <button onclick="loadCreditAdmin()" class="px-3 py-2 rounded-lg bg-purple-700 text-xs font-bold">↻ REFRESH</button>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3 text-xs">
-                <div class="bg-black/40 p-3 rounded-xl">VPLINK: <b id="vplink-state" class="text-yellow-300">Checking</b></div>
                 <div class="bg-black/40 p-3 rounded-xl">Credit API: <b id="credit-api-state" class="text-yellow-300">Checking</b></div>
                 <div class="bg-black/40 p-3 rounded-xl">Users: <b id="credit-user-count">0</b></div>
-                <div class="bg-black/40 p-3 rounded-xl">Recent Links: <b id="credit-link-count">0</b></div>
-            </div>
-            <div class="grid md:grid-cols-2 gap-3 mb-4">
-                <div class="bg-black/40 p-3 rounded-xl">
-                    <h3 class="text-purple-300 font-bold text-sm mb-2">GENERATE CREDIT CLAIM</h3>
-                    <select id="credit-target-user" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"><option value="">Select user</option></select>
-                    <button onclick="adminGenerateLink()" class="w-full p-3 rounded-lg bg-purple-700 font-bold text-xs">GENERATE CLAIM LINK</button>
-                    <p id="admin-link-result" class="text-xs text-gray-400 mt-2 break-all"></p>
-                    <p class="text-[10px] text-yellow-300 mt-2">Generate first, then convert the claim manually in VPLINK.</p>
                 </div>
+            <div class="grid grid-cols-1 gap-3 mb-4">
                 <div class="bg-black/40 p-3 rounded-xl">
                     <h3 class="text-purple-300 font-bold text-sm mb-2">MANUAL CREDIT GRANT</h3>
                     <select id="grant-target-user" class="w-full p-3 rounded-lg bg-black border border-purple-500/30 text-white mb-2"><option value="">Select user</option></select>
@@ -272,13 +267,16 @@
                 </div>
             </div>
             <h3 id="users-heading" class="text-purple-300 text-sm font-bold mb-2">USER CREDIT BALANCES</h3>
-            <div class="overflow-x-auto mb-4"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">ID</th><th class="p-2">Username</th><th class="p-2">Role</th><th class="p-2">Credits</th><th class="p-2">Controls</th></tr></thead><tbody id="credit-users-table"></tbody></table></div>
+            <div class="admin-scroll-panel overflow-auto mb-4 rounded-xl border border-white/10"><table class="w-full text-xs text-left"><thead class="sticky top-0 bg-[#17131f] z-10"><tr class="text-purple-300"><th class="p-2">ID</th><th class="p-2">Username</th><th class="p-2">Role</th><th class="p-2">Credits</th><th class="p-2">Controls</th></tr></thead><tbody id="credit-users-table"></tbody></table></div>
+            <div id="user-live-logs" class="bg-black/40 p-3 rounded-xl mb-4 border border-purple-500/20">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h3 class="text-purple-300 font-bold text-sm">USER LIVE LOGS</h3><p class="text-[10px] text-gray-400">Select an account to inspect its TCP bot console.</p></div><span id="user-log-state" class="text-[10px] text-green-300">READY</span></div>
+                <div class="flex flex-wrap gap-2 mb-2"><select id="user-log-select" onchange="loadSelectedUserLogs()" class="flex-1 min-w-[180px] p-3 rounded-lg bg-black border border-purple-500/30 text-white text-xs"><option value="">Select user</option></select><button onclick="loadSelectedUserLogs()" class="px-4 py-2 rounded-lg bg-purple-700 text-xs font-bold">↻ Refresh</button></div>
+                <pre id="user-live-log-output" class="admin-scroll-panel overflow-auto whitespace-pre-wrap break-words bg-black p-3 rounded-lg text-[10px] text-green-300 font-mono">Select a user to load their logs…</pre>
+            </div>
             <div class="mt-5 mb-4 rounded-2xl border border-purple-500/20 bg-black/30 p-4">
                 <div class="flex items-center justify-between gap-2 mb-2"><h3 class="text-purple-300 text-sm font-bold">LAUNCH HISTORY (ALL USERS)</h3><span class="text-[10px] text-gray-500">BOT RUNTIME FEED</span></div>
                 <div class="rounded-xl border border-white/10 bg-black/40 p-4 text-xs text-gray-400">No bot launch records are connected to this web app yet. This panel will show username, destination, region, squad size and launch time once the TCP bot sends launch events to the dashboard.</div>
             </div>
-            <h3 id="history-heading" class="text-purple-300 text-sm font-bold mb-2">CREDIT LINK HISTORY (ALL USERS)</h3>
-            <div class="overflow-x-auto mb-4"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">User</th><th class="p-2">Status</th><th class="p-2">Claim ID</th><th class="p-2">VPLINK URL</th><th class="p-2">Time / Error</th></tr></thead><tbody id="credit-links-table"></tbody></table></div>
             <h3 id="audit-heading" class="text-purple-300 text-sm font-bold mb-2">MANUAL CREDIT AUDIT</h3>
             <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="text-purple-300"><th class="p-2">Admin</th><th class="p-2">User</th><th class="p-2">Amount</th><th class="p-2">Note</th><th class="p-2">Time</th></tr></thead><tbody id="credit-audit-table"></tbody></table></div>
         </section>
@@ -463,18 +461,31 @@
             if (confirm('Permanently delete this user? This cannot be undone.')) adminUserAction({action:'delete_user',user_id});
         }
 
+        async function loadSelectedUserLogs() {
+            const userId = document.getElementById('user-log-select').value;
+            const output = document.getElementById('user-live-log-output');
+            const state = document.getElementById('user-log-state');
+            if (!userId) { output.textContent = 'Select a user to load their logs…'; state.textContent = 'READY'; return; }
+            try {
+                state.textContent = 'UPDATING';
+                const res = await fetch('/api/admin/user-logs?user_id=' + encodeURIComponent(userId) + '&limit=400', {cache:'no-store'});
+                const data = await res.json();
+                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Unable to load user logs');
+                output.textContent = (data.logs || []).map(x => '[' + (x.created_at || '') + '] [' + (x.session_name || 'bot') + '] ' + x.message).join('\n') || 'No logs recorded for this user yet.';
+                output.scrollTop = output.scrollHeight;
+                state.textContent = 'LIVE · ' + (data.user.username || 'USER');
+            } catch(e) { state.textContent = 'ERROR'; output.textContent = e.message; }
+        }
+
         async function loadCreditAdmin() {
             try {
                 const d = await creditAdminRequest({action:'overview'});
                 document.getElementById('vplink-state').textContent = d.vplink && d.vplink.configured ? 'AUTO READY' : 'TOKEN MISSING';
                 document.getElementById('credit-api-state').textContent = d.credit_service.configured ? 'CONFIGURED' : 'MISSING SECRET';
                 document.getElementById('credit-user-count').textContent = d.users.length;
-                document.getElementById('credit-link-count').textContent = d.links.length;
                 document.getElementById('stat-users').textContent = d.users.length.toLocaleString();
                 document.getElementById('stat-credits').textContent = d.users.reduce((sum, user) => sum + Number(user.credits || 0), 0).toLocaleString();
                 document.getElementById('stat-coupons').textContent = (d.coupons || []).length.toLocaleString();
-                document.getElementById('stat-links').textContent = (d.links || []).length.toLocaleString();
-                document.getElementById('stat-vplink').textContent = d.vplink && d.vplink.configured ? 'READY' : 'NOT SET';
                 const couponRows = d.coupons || [];
                 document.getElementById('coupon-count').textContent = couponRows.length + ' coupons';
                 document.getElementById('coupon-table').innerHTML = couponRows.map(c => {
@@ -488,16 +499,16 @@
                 const opts = '<option value="">Select user</option>' + d.users.map(u =>
                     '<option value="' + u.id + '">#' + u.id + ' — ' + escapeHtml(u.username) + ' (' + (u.credits || 0) + ' credits)</option>'
                 ).join('');
-                document.getElementById('credit-target-user').innerHTML = opts;
                 document.getElementById('grant-target-user').innerHTML = opts;
+                const logSelect = document.getElementById('user-log-select');
+                const previousLogUser = logSelect.value;
+                logSelect.innerHTML = opts;
+                if (previousLogUser && d.users.some(u => String(u.id) === previousLogUser)) logSelect.value = previousLogUser;
                 document.getElementById('credit-users-table').innerHTML = d.users.map(u =>
                     '<tr class="border-t border-purple-500/10"><td class="p-2">' + u.id + '</td><td class="p-2"><b>' + escapeHtml(u.username) + '</b><div class="text-[10px] text-gray-500">' + escapeHtml(u.role) + '</div></td><td class="p-2 font-bold text-amber-200">' + (u.credits || 0) + ' cr</td><td class="p-2"><div class="flex flex-wrap gap-1">' +
                     (u.role !== 'admin' ? '<button class="px-2 py-1 rounded-lg text-xs" onclick="adjustUserCredits(' + u.id + ',10)">+10</button><button class="px-2 py-1 rounded-lg text-xs" onclick="adjustUserCredits(' + u.id + ',-10)">-10</button><button class="px-2 py-1 rounded-lg text-xs" onclick="resetUserPassword(' + u.id + ')">🔑 PW</button><button class="px-2 py-1 rounded-lg text-xs text-red-300" onclick="deleteAdminUser(' + u.id + ')">🗑</button>' : '<span class="text-xs text-gray-500">Protected admin</span>') +
                     '</div></td></tr>'
                 ).join('') || '<tr><td colspan="4" class="p-2 text-gray-500">No users found.</td></tr>';
-                document.getElementById('credit-links-table').innerHTML = d.links.map(l =>
-                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + escapeHtml(l.username || ('#'+l.tcp_user_id)) + '</td><td class="p-2">' + escapeHtml(l.status) + '</td><td class="p-2">' + escapeHtml(l.claim_id || '—') + '</td><td class="p-2">' + (l.claim_url ? '<a class="text-cyan-300 underline" target="_blank" rel="noopener" href="' + safeUrl(l.claim_url) + '">Claim</a>' : '—') + (l.vplink_url ? ' / <a class="text-fuchsia-300 underline" target="_blank" rel="noopener" href="' + safeUrl(l.vplink_url) + '">VPLINK</a>' : '') + '</td><td class="p-2">' + escapeHtml(l.created_at || l.error || '—') + (l.error ? '<br><span class="text-red-300">' + escapeHtml(l.error) + '</span>' : '') + '</td></tr>'
-                ).join('') || '<tr><td colspan="5" class="p-2 text-gray-500">No link attempts yet.</td></tr>';
                 document.getElementById('credit-audit-table').innerHTML = d.audits.map(a =>
                     '<tr class="border-t border-purple-500/10"><td class="p-2">' + escapeHtml(a.admin_user) + '</td><td class="p-2">' + escapeHtml(a.username || ('#'+a.target_user_id)) + '</td><td class="p-2 text-fuchsia-300">+' + a.amount + '</td><td class="p-2">' + escapeHtml(a.note || '—') + '</td><td class="p-2">' + escapeHtml(a.created_at) + '</td></tr>'
                 ).join('') || '<tr><td colspan="5" class="p-2 text-gray-500">No manual grants yet.</td></tr>';
@@ -509,19 +520,6 @@
         }
         function safeUrl(value) {
             try { const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : '#'; } catch(e) { return '#'; }
-        }
-
-        async function adminGenerateLink() {
-            const user_id = document.getElementById('credit-target-user').value;
-            if (!user_id) return showMsg('SELECT A USER FIRST');
-            const out = document.getElementById('admin-link-result');
-            out.textContent = 'Generating claim link…';
-            try {
-                const d = await creditAdminRequest({action:'generate', user_id});
-                out.innerHTML = 'Claim: <a class="underline text-cyan-300" target="_blank" rel="noopener" href="' + safeUrl(d.claimUrl) + '">' + escapeHtml(d.claimUrl) + '</a><br>Claim ID: ' + escapeHtml(d.claimId || '—') + '<br>Link record: #' + d.linkId;
-                showMsg('CLAIM LINK GENERATED');
-                await loadCreditAdmin();
-            } catch(e) { out.textContent = e.message; showMsg('CLAIM GENERATION FAILED'); await loadCreditAdmin(); }
         }
 
         async function generateCoupons() {
