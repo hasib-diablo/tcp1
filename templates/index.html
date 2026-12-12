@@ -585,13 +585,35 @@ async function control(action) {
     }
 }
 
-// Log Listener
+async function loadDashboardLogs() {
+    const name = localStorage.getItem('bot_name') || 'default';
+    const logs = document.getElementById('logs');
+    if (!logs) return;
+    try {
+        const res = await fetch('/api/user/logs?name=' + encodeURIComponent(name) + '&limit=300', {cache:'no-store'});
+        const data = await res.json();
+        if (!res.ok || data.status !== 'success') return;
+        logs.replaceChildren();
+        (data.logs || []).forEach(item => {
+            const line = document.createElement('div');
+            line.className = 'mb-1 border-l border-cyan-400/50 pl-2 text-white';
+            line.textContent = '[' + (item.created_at || '') + '] ' + item.message;
+            logs.appendChild(line);
+        });
+        logs.scrollTop = logs.scrollHeight;
+    } catch (err) {
+        console.warn('Could not refresh dashboard logs:', err);
+    }
+}
+
+// Live events update immediately; the API also restores history after reload.
 socket.on('new_log', (m) => {
-    if (m.user === localStorage.getItem('bot_name')) {
+    if (m.user === (localStorage.getItem('bot_name') || 'default')) {
         const logs = document.getElementById('logs');
+        if (!logs) return;
         const div = document.createElement('div');
-        div.className = "mb-1 text-purple-200/70 text-[11px] border-l border-purple-500/40 pl-2";
-        div.innerText = `> ${m.msg}`;
+        div.className = "mb-1 border-l border-cyan-400/50 pl-2 text-white";
+        div.innerText = `[${new Date().toLocaleTimeString()}] ${m.data || m.msg || ''}`;
         logs.appendChild(div);
         logs.scrollTop = logs.scrollHeight;
     }
@@ -903,6 +925,8 @@ async function addFriend() {
             document.getElementById('uid').value = localStorage.getItem('bot_uid') || "";
             document.getElementById('pw').value = localStorage.getItem('bot_pw') || "";
             refreshCreditBalance();
+            loadDashboardLogs();
+            setInterval(loadDashboardLogs, 4000);
             loadCouponTask();
             pollControlStatus();
             setInterval(pollControlStatus, 5000);
