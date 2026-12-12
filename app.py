@@ -120,6 +120,15 @@ def init_user_db():
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_run_windows (
+                user_id INTEGER NOT NULL,
+                session_name TEXT NOT NULL,
+                started_at REAL NOT NULL,
+                expires_at REAL NOT NULL,
+                PRIMARY KEY(user_id, session_name)
+            )
+        """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS credit_link_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 tcp_user_id INTEGER NOT NULL,
@@ -1276,17 +1285,37 @@ def control_bot():
         if not uid.isdigit():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
-        # Each successful console start/restart costs 4 credits.
+        # A single payment grants a fixed 2-hour window per user/session.
         user_id = session.get("user_id")
+        now = time.time()
+        newly_charged = False
         with get_db() as conn:
-            debit = conn.execute(
-                "UPDATE users SET credits = credits - 4 WHERE id = ? AND credits >= 4",
-                (user_id,),
-            )
-            if debit.rowcount != 1:
-                row = conn.execute("SELECT credits FROM users WHERE id = ?", (user_id,)).fetchone()
-                balance = int(row["credits"] or 0) if row else 0
-                return jsonify(status="error", message=f"Not enough credits. 4 credits are required to run the console for up to 2 hours. Balance: {balance}.", credits=balance), 402
+            window = conn.execute(
+                "SELECT started_at, expires_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+                (user_id, name),
+            ).fetchone()
+            if window and float(window["expires_at"]) > now:
+                started_at = float(window["started_at"])
+                expires_at = float(window["expires_at"])
+            else:
+                debit = conn.execute(
+                    "UPDATE users SET credits = credits - 4 WHERE id = ? AND credits >= 4",
+                    (user_id,),
+                )
+                if debit.rowcount != 1:
+                    row = conn.execute("SELECT credits FROM users WHERE id = ?", (user_id,)).fetchone()
+                    balance = int(row["credits"] or 0) if row else 0
+                    return jsonify(status="error", message=f"Not enough credits. 4 credits are required for a new 2-hour run window. Balance: {balance}.", credits=balance), 402
+                newly_charged = True
+                started_at = now
+                expires_at = now + 7200
+                conn.execute(
+                    """INSERT INTO bot_run_windows (user_id, session_name, started_at, expires_at)
+                       VALUES (?, ?, ?, ?)
+                       ON CONFLICT(user_id, session_name) DO UPDATE SET
+                         started_at=excluded.started_at, expires_at=excluded.expires_at""",
+                    (user_id, name, started_at, expires_at),
+                )
 
         if action == "restart" and running:
             old_proc = current["proc"]
@@ -1317,12 +1346,12 @@ def control_bot():
                 env=env,
             )
         except OSError as exc:
-            with get_db() as conn:
-                conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
-            return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded."), 500
+            if newly_charged:
+                with get_db() as conn:
+                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
+                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
+            return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded." if newly_charged else f"Could not start main.py: {exc}. Your existing 2-hour window remains active."), 500
 
-        expires_at = time.time() + 7200
-        started_at = time.time()
         user_sessions[name] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id}
         threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
 
@@ -1345,7 +1374,7 @@ def control_bot():
 
         threading.Thread(target=stop_after_two_hours, args=(proc, name, expires_at), daemon=True).start()
         message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
-        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=4)
+        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
 
     
 @app.get("/api/control/status")
