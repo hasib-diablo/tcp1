@@ -2263,7 +2263,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 # ═══════════════════════════════════════════════
                 # HELP
                 # ═══════════════════════════════════════════════
-                if inPuTMsG.strip().lower() in ("/help", "help", "/command", "command", "/hi", "hi", "/hello", "hello", "bot help", "/Ꮪami".lower()):
+                if inPuTMsG.strip().lower() in ("/help", "help", "/hi", "/hello", "hello", "bot", "diablo".lower()):
                     # Multi-page DIABLO help menu using the original BOT.py colour-tag style.
                     help_pages = [
                         """[b][c][FFFFFF]🤖  D I A B L O  B A S I C  C O M M A N D S
@@ -2299,7 +2299,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/ig <username>     [FFFFFF]Instagram profile info
 [FFFFFF]/tt <username>     [FFFFFF]TikTok profile info
 [FFFFFF]/yt <channel>      [FFFFFF]YouTube channel info
-[FFFFFF]/ai <question>     [FFFFFF]Ask AI (DIABLO API)
+[FFFFFF]/ai <question>     [FFFFFF]Ask AI
 [FFFFFF]/mth <expression>  [FFFFFF]Math calculator
 [FFFFFF]/math <expression> [FFFFFF]Math command alias
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
