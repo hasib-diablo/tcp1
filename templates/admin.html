@@ -331,7 +331,7 @@
         }
         function filterAdminTables(query) {
             const q = String(query || '').toLowerCase().trim();
-            ['coupon-table','credit-users-table','credit-links-table','credit-audit-table'].forEach(id => {
+            ['coupon-table','credit-users-table','credit-audit-table'].forEach(id => {
                 const body = document.getElementById(id);
                 if (!body) return;
                 body.querySelectorAll('tr').forEach(row => {
