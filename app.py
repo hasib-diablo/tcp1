@@ -1011,8 +1011,39 @@ def proxy_guild():
             return jsonify(response.json()), response.status_code
         except ValueError:
             return jsonify(success=False, error="Upstream returned invalid JSON"), 502
-    except requests.RequestException as exc:
-        return jsonify(success=False, error=f"Guild API request failed: {exc}"), 502
+    except requests.HTTPError as exc:
+        status_code = exc.response.status_code if exc.response is not None else 502
+        app.logger.warning("Guild service rejected action=%s with HTTP %s", action, status_code)
+        if status_code in (400, 422):
+            return jsonify(
+                success=False,
+                error_code="GUILD_REQUIREMENTS_NOT_MET",
+                message="Could not complete the guild request. Please check the account details, guild ID, region, and guild requirements."
+            ), 400
+        if status_code in (401, 403):
+            return jsonify(
+                success=False,
+                error_code="ACCOUNT_AUTH_FAILED",
+                message="The game account could not be verified. Please check the UID and password."
+            ), 400
+        if status_code == 404:
+            return jsonify(
+                success=False,
+                error_code="GUILD_NOT_FOUND",
+                message="The requested guild or service action was not found. Please verify the guild ID."
+            ), 404
+        return jsonify(
+            success=False,
+            error_code="GUILD_SERVICE_UNAVAILABLE",
+            message="Guild service is temporarily unavailable. Please try again later."
+        ), 502
+    except requests.RequestException:
+        app.logger.exception("Guild service connection failed for action=%s", action)
+        return jsonify(
+            success=False,
+            error_code="GUILD_SERVICE_UNAVAILABLE",
+            message="Could not connect to the guild service. Please try again later."
+        ), 502
 
 
 @app.get("/eventinfo")
