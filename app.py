@@ -18,7 +18,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import requests
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
-from flask_socketio import SocketIO
+from flask_socketio import SocketIO, join_room
 
 BASE_DIR = Path(__file__).resolve().parent
 app = Flask(__name__, template_folder="templates")
@@ -278,16 +278,42 @@ def safe_project_file(name):
     candidate = (BASE_DIR / str(name or "")).resolve()
     if candidate == BASE_DIR or BASE_DIR not in candidate.parents:
         raise ValueError("Invalid file path")
-    if candidate.name == "bot.txt" or candidate.name.startswith(".env"):
-        raise ValueError("Credential files are not accessible from the panel")
+    relative = candidate.relative_to(BASE_DIR)
+    if "private_users" in relative.parts or candidate.name == "bot.txt" or candidate.name.startswith(".env"):
+        raise ValueError("Private credential files are not accessible from the panel")
     if not candidate.is_file():
         raise FileNotFoundError("File not found")
     return candidate
 
 
+def private_bot_config(user_id, uid, password):
+    folder = BASE_DIR / "private_users" / str(int(user_id))
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        folder.chmod(0o700)
+    except OSError:
+        pass
+    config = folder / "bot.txt"
+    temp = folder / ".bot.txt.tmp"
+    temp.write_text("bot_uid=" + uid + "\nbot_password=" + password + "\n", encoding="utf-8")
+    try:
+        temp.chmod(0o600)
+    except OSError:
+        pass
+    temp.replace(config)
+    try:
+        config.chmod(0o600)
+    except OSError:
+        pass
+    return config
+
+
 def emit_log(name, line, user_id=None):
     message = line.rstrip()
-    socketio.emit("new_log", {"data": message, "msg": message, "user": name})
+    payload = {"data": message, "msg": message, "user": name, "user_id": user_id}
+    if user_id is not None:
+        socketio.emit("new_log", payload, room="user_" + str(int(user_id)))
+    socketio.emit("new_log", payload, room="admins")
     try:
         with get_db() as conn:
             conn.execute(
@@ -307,9 +333,10 @@ def stream_logs(proc, name, user_id):
         if proc.stdout:
             proc.stdout.close()
         with process_lock:
-            current = user_sessions.get(name)
+            session_key = (int(user_id), name)
+            current = user_sessions.get(session_key)
             if current and current.get("proc") is proc:
-                user_sessions.pop(name, None)
+                user_sessions.pop(session_key, None)
 
 
 @app.get("/login")
@@ -1293,7 +1320,7 @@ def admin_files():
         socketio.emit("broadcast_msg", {"message": message})
         return jsonify(status="success", message="Broadcast sent")
     if action == "list":
-        ignored = {".git", "__pycache__", ".venv", "venv", "node_modules"}
+        ignored = {".git", "__pycache__", ".venv", "venv", "node_modules", "private_users"}
         found = []
         for root, dirs, files in os.walk(BASE_DIR):
             dirs[:] = [d for d in dirs if d not in ignored and not d.startswith(".")]
@@ -1312,7 +1339,8 @@ def admin_files():
             candidate = (BASE_DIR / str(filename or "")).resolve()
             if candidate == BASE_DIR or BASE_DIR not in candidate.parents:
                 raise ValueError("Invalid file path")
-            if candidate.name == "bot.txt" or candidate.name.startswith(".env"):
+            relative = candidate.relative_to(BASE_DIR)
+            if "private_users" in relative.parts or candidate.name == "bot.txt" or candidate.name.startswith(".env"):
                 raise ValueError("Credential files cannot be edited from the panel")
             if candidate.suffix not in {".py", ".html", ".css", ".js", ".txt", ".json", ".yml", ".yaml"}:
                 raise ValueError("File type is not editable from this panel")
@@ -1346,13 +1374,15 @@ def control_bot():
     if not name or len(name) > 64:
         return jsonify(status="error", message="Invalid session name"), 400
 
+    user_id = int(session.get("user_id"))
+    session_key = (user_id, name)
     with process_lock:
-        current = user_sessions.get(name)
+        current = user_sessions.get(session_key)
         running = bool(current and current["proc"].poll() is None)
 
         if action == "stop":
             if not running:
-                user_sessions.pop(name, None)
+                user_sessions.pop(session_key, None)
                 return jsonify(status="error", message="Bot is not running", running=False), 404
             proc = current["proc"]
             proc.terminate()
@@ -1361,7 +1391,7 @@ def control_bot():
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=3)
-            user_sessions.pop(name, None)
+            user_sessions.pop(session_key, None)
             paused_at = time.time()
             with get_db() as conn:
                 conn.execute(
@@ -1392,7 +1422,6 @@ def control_bot():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
         # A single payment grants a fixed 2-hour window per user/session.
-        user_id = session.get("user_id")
         now = time.time()
         newly_charged = False
         with get_db() as conn:
@@ -1439,13 +1468,22 @@ def control_bot():
             except subprocess.TimeoutExpired:
                 old_proc.kill()
                 old_proc.wait(timeout=3)
-            user_sessions.pop(name, None)
+            user_sessions.pop(session_key, None)
+
+        try:
+            config_path = private_bot_config(user_id, uid, password)
+        except OSError as exc:
+            if newly_charged:
+                with get_db() as conn:
+                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
+                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
+            return jsonify(status="error", message=f"Could not save private bot config: {exc}"), 500
 
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
-        env["BOT_UID"] = uid
-        env["BOT_PASSWORD"] = password
-        # app.py owns Railway's PORT; prevent a child-process port collision.
+        env.pop("BOT_UID", None)
+        env.pop("BOT_PASSWORD", None)
+        env["BOT_CONFIG_PATH"] = str(config_path)
         env["BOT_HEALTH_PORT"] = "0"
 
         try:
@@ -1466,7 +1504,7 @@ def control_bot():
                     conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
             return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded." if newly_charged else f"Could not start main.py: {exc}. Your existing 2-hour window remains active."), 500
 
-        user_sessions[name] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id}
+        user_sessions[session_key] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id, "name": name}
         threading.Thread(target=stream_logs, args=(proc, name, user_id), daemon=True).start()
 
         def stop_after_two_hours(process, session_name, deadline):
@@ -1479,9 +1517,10 @@ def control_bot():
                     except subprocess.TimeoutExpired:
                         process.kill()
                     with process_lock:
-                        active = user_sessions.get(session_name)
+                        active_key = (int(user_id), session_name)
+                        active = user_sessions.get(active_key)
                         if active and active.get("proc") is process:
-                            user_sessions.pop(session_name, None)
+                            user_sessions.pop(active_key, None)
                     emit_log(session_name, "⏱️ Two-hour run limit reached. Console stopped automatically.", user_id)
                     break
                 time.sleep(min(remaining, 5))
@@ -1540,8 +1579,8 @@ def control_status():
     name = str(request.args.get("name") or "default").strip()
     user_id = session.get("user_id")
     now = time.time()
-    current = user_sessions.get(name)
-    running = bool(current and current.get("user_id") == user_id and current["proc"].poll() is None)
+    current = user_sessions.get((int(user_id), name))
+    running = bool(current and current["proc"].poll() is None)
 
     # The paid window belongs to the user/session, not to a single process.
     # Keep reporting its deadline while the bot is stopped so the UI can show
@@ -1574,6 +1613,11 @@ def control_status():
 def socket_authenticate():
     if not session.get("logged_in"):
         return False
+    user_id = session.get("user_id")
+    if user_id is not None:
+        join_room("user_" + str(int(user_id)))
+    if session.get("is_admin"):
+        join_room("admins")
 
 
 if __name__ == "__main__":
