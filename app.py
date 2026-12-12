@@ -286,8 +286,9 @@ def safe_project_file(name):
     return candidate
 
 
-def private_bot_config(user_id, uid, password):
-    folder = BASE_DIR / "private_users" / str(int(user_id))
+def private_bot_config(user_id, session_name, uid, password):
+    session_hash = hashlib.sha256(str(session_name).encode("utf-8")).hexdigest()[:16]
+    folder = BASE_DIR / "private_users" / str(int(user_id)) / session_hash
     folder.mkdir(parents=True, exist_ok=True)
     try:
         folder.chmod(0o700)
@@ -1471,7 +1472,7 @@ def control_bot():
             user_sessions.pop(session_key, None)
 
         try:
-            config_path = private_bot_config(user_id, uid, password)
+            config_path = private_bot_config(user_id, name, uid, password)
         except OSError as exc:
             if newly_charged:
                 with get_db() as conn:
