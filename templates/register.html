@@ -65,6 +65,46 @@ label{display:block;color:#d8cce6;font-size:12px;font-weight:700;letter-spacing:
 </section>
 </main>
 <script>
-document.getElementById("register").addEventListener("submit",async e=>{e.preventDefault();const out=document.getElementById("error"),btn=document.getElementById("submit"),password=document.getElementById("p").value;out.textContent="";if(password!==document.getElementById("confirm").value){out.textContent="Passwords do not match.";return;}btn.disabled=true;btn.textContent="CREATING ACCOUNT…";try{const r=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password})});const d=await r.json();if(r.ok&&d.status==="success"){out.style.color="#86efac";out.textContent="Account created. Redirecting to sign in…";setTimeout(()=>location.href="/login",900);return;}out.textContent=d.message||"Unable to create account.";}catch(_){out.textContent="Connection failed. Please try again.";}finally{btn.disabled=false;btn.textContent="CREATE ACCOUNT";}});
+async function createDeviceFingerprint(){
+  const parts = [
+    navigator.platform || "",
+    navigator.language || "",
+    (navigator.languages || []).join(","),
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+    String(screen.width) + "x" + String(screen.height) + "x" + String(screen.colorDepth),
+    String(navigator.hardwareConcurrency || ""),
+    String(navigator.deviceMemory || ""),
+    String(navigator.maxTouchPoints || 0),
+    String(window.devicePixelRatio || 1),
+    navigator.userAgent || ""
+  ];
+  try {
+    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+    canvas.width=240;canvas.height=60;
+    ctx.textBaseline="top";ctx.font="14px Arial";
+    ctx.fillStyle="#7c3aed";ctx.fillRect(0,0,120,30);
+    ctx.fillStyle="#22d3ee";ctx.fillText("TCP device check 012345",3,4);
+    parts.push(canvas.toDataURL());
+  } catch (_) {}
+  const bytes=new TextEncoder().encode(parts.join("||"));
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+document.getElementById("register").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const out=document.getElementById("error"),btn=document.getElementById("submit"),password=document.getElementById("p").value;
+  out.textContent="";
+  if(password!==document.getElementById("confirm").value){out.textContent="Passwords do not match.";return;}
+  btn.disabled=true;btn.textContent="VERIFYING DEVICE…";
+  try{
+    const device_fingerprint=await createDeviceFingerprint();
+    btn.textContent="CREATING ACCOUNT…";
+    const r=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password,device_fingerprint})});
+    const d=await r.json();
+    if(r.ok&&d.status==="success"){out.style.color="#86efac";out.textContent="Account created. Redirecting to sign in…";setTimeout(()=>location.href="/login",900);return;}
+    out.textContent=d.message||"Unable to create account.";
+  }catch(_){out.textContent="Device verification or connection failed. Please try again.";}
+  finally{btn.disabled=false;btn.textContent="CREATE ACCOUNT";}
+});
 </script>
 </body></html>
