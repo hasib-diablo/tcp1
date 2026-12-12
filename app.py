@@ -151,6 +151,15 @@ def init_user_db():
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS tcp_bot_user_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                session_name TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS credit_activity_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 link_id INTEGER,
@@ -264,15 +273,24 @@ def safe_project_file(name):
     return candidate
 
 
-def emit_log(name, line):
-    socketio.emit("new_log", {"data": line.rstrip(), "msg": line.rstrip(), "user": name})
+def emit_log(name, line, user_id=None):
+    message = line.rstrip()
+    socketio.emit("new_log", {"data": message, "msg": message, "user": name})
+    try:
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO tcp_bot_user_logs (user_id, session_name, message, created_at) VALUES (?, ?, ?, ?)",
+                (user_id, name, message[:4000], datetime.now(timezone.utc).isoformat()),
+            )
+    except Exception:
+        app.logger.exception("Could not persist TCP bot log")
 
 
-def stream_logs(proc, name):
+def stream_logs(proc, name, user_id):
     try:
         for line in iter(proc.stdout.readline, ""):
             if line:
-                emit_log(name, line)
+                emit_log(name, line, user_id)
     finally:
         if proc.stdout:
             proc.stdout.close()
@@ -1353,7 +1371,7 @@ def control_bot():
             return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded." if newly_charged else f"Could not start main.py: {exc}. Your existing 2-hour window remains active."), 500
 
         user_sessions[name] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id}
-        threading.Thread(target=stream_logs, args=(proc, name), daemon=True).start()
+        threading.Thread(target=stream_logs, args=(proc, name, user_id), daemon=True).start()
 
         def stop_after_two_hours(process, session_name, deadline):
             while process.poll() is None:
@@ -1368,7 +1386,7 @@ def control_bot():
                         active = user_sessions.get(session_name)
                         if active and active.get("proc") is process:
                             user_sessions.pop(session_name, None)
-                    emit_log(session_name, "⏱️ Two-hour run limit reached. Console stopped automatically.")
+                    emit_log(session_name, "⏱️ Two-hour run limit reached. Console stopped automatically.", user_id)
                     break
                 time.sleep(min(remaining, 5))
 
@@ -1377,6 +1395,29 @@ def control_bot():
         return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
 
     
+@app.get("/api/admin/user-logs")
+@api_login_required
+def admin_user_logs():
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    try:
+        target_id = int(request.args.get("user_id", ""))
+        limit = min(max(int(request.args.get("limit", "250")), 1), 500)
+    except (TypeError, ValueError):
+        return jsonify(status="error", message="Select a valid user."), 400
+    with get_db() as conn:
+        user = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
+        if not user:
+            return jsonify(status="error", message="User not found."), 404
+        rows = conn.execute(
+            """SELECT id, session_name, message, created_at
+               FROM tcp_bot_user_logs WHERE user_id=?
+               ORDER BY id DESC LIMIT ?""",
+            (target_id, limit),
+        ).fetchall()
+    return jsonify(status="success", user=dict(user), logs=[dict(row) for row in reversed(rows)])
+
+
 @app.get("/api/control/status")
 @api_login_required
 def control_status():
