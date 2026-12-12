@@ -677,6 +677,47 @@ def admin_credit_management():
         return jsonify(status="success", message=f"Added {amount} credits to {target['username']}.",
                        username=target["username"], credits=int(updated["credits"]))
 
+    if action in ("adjust", "reset_password", "delete_user"):
+        try:
+            target_id = int(data.get("user_id"))
+        except (TypeError, ValueError):
+            return jsonify(status="error", message="Select a valid user."), 400
+        with get_db() as conn:
+            target = conn.execute("SELECT id, username, role FROM users WHERE id=?", (target_id,)).fetchone()
+            if not target:
+                return jsonify(status="error", message="User not found."), 404
+            if target["role"] == "admin":
+                return jsonify(status="error", message="Admin accounts cannot be changed or deleted here."), 403
+            if action == "adjust":
+                try:
+                    amount = int(data.get("amount"))
+                except (TypeError, ValueError):
+                    return jsonify(status="error", message="Enter a valid credit amount."), 400
+                if amount == 0 or abs(amount) > 100000:
+                    return jsonify(status="error", message="Adjustment must be between -100000 and 100000, excluding zero."), 400
+                current = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()["credits"]
+                if int(current or 0) + amount < 0:
+                    return jsonify(status="error", message="This adjustment would make the balance negative."), 400
+                conn.execute("UPDATE users SET credits=credits+? WHERE id=?", (amount, target_id))
+                conn.execute(
+                    "INSERT INTO credit_admin_audit (admin_user,target_user_id,amount,note,created_at) VALUES (?,?,?,?,?)",
+                    (str(session.get("username") or "admin"), target_id, amount, "Admin balance adjustment", datetime.now(timezone.utc).isoformat())
+                )
+                updated = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()["credits"]
+                _credit_activity("USER_CREDIT_ADJUST", "SUCCESS", f"{amount:+d} credits applied to {target['username']}.")
+                return jsonify(status="success", message=f"{amount:+d} credits applied to {target['username']}.", credits=int(updated))
+            if action == "reset_password":
+                new_password = str(data.get("new_password") or "")
+                if len(new_password) < 8 or len(new_password) > 128:
+                    return jsonify(status="error", message="Password must be 8–128 characters."), 400
+                conn.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new_password), target_id))
+                _credit_activity("USER_PASSWORD_RESET", "SUCCESS", f"Admin reset password for {target['username']}.")
+                return jsonify(status="success", message=f"Password updated for {target['username']}.")
+            conn.execute("DELETE FROM signup_ip_locks WHERE user_id=?", (target_id,))
+            conn.execute("DELETE FROM users WHERE id=?", (target_id,))
+        _credit_activity("USER_DELETE", "SUCCESS", f"Admin deleted user {target['username']} (#{target_id}).")
+        return jsonify(status="success", message=f"User {target['username']} deleted.")
+
     if action == "generate":
         if not CREDIT_SHARED_SECRET:
             return jsonify(status="error", message="Credit service secret is not configured."), 503
