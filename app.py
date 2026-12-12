@@ -1426,6 +1426,26 @@ def control_bot():
         return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
 
     
+@app.get("/api/user/logs")
+@api_login_required
+def current_user_logs():
+    """Return persisted console output for the signed-in user's selected bot session."""
+    name = str(request.args.get("name") or "default").strip()[:80]
+    try:
+        limit = min(max(int(request.args.get("limit", "300")), 1), 500)
+    except (TypeError, ValueError):
+        limit = 300
+    with get_db() as conn:
+        rows = conn.execute(
+            """SELECT id, session_name, message, created_at
+               FROM tcp_bot_user_logs
+               WHERE user_id=? AND session_name=?
+               ORDER BY id DESC LIMIT ?""",
+            (session.get("user_id"), name, limit),
+        ).fetchall()
+    return jsonify(status="success", logs=[dict(row) for row in reversed(rows)])
+
+
 @app.get("/api/admin/user-logs")
 @api_login_required
 def admin_user_logs():
