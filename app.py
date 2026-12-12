@@ -1423,7 +1423,7 @@ def control_bot():
 
         threading.Thread(target=stop_after_two_hours, args=(proc, name, expires_at), daemon=True).start()
         message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
-        return jsonify(status="success", message=message, running=True, rem_sec=7200, expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
+        return jsonify(status="success", message=message, running=True, rem_sec=max(0, int(expires_at - time.time())), expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
 
     
 @app.get("/api/user/logs")
@@ -1473,15 +1473,35 @@ def admin_user_logs():
 @api_login_required
 def control_status():
     name = str(request.args.get("name") or "default").strip()
-    current = user_sessions.get(name)
-    if not current or current.get("user_id") != session.get("user_id") or current["proc"].poll() is not None:
-        return jsonify(status="success", running=False)
+    user_id = session.get("user_id")
     now = time.time()
-    return jsonify(status="success", running=True,
-        started_at=current.get("started_at", now),
-        expires_at=current.get("expires_at", now + 7200),
-        elapsed_sec=max(0, int(now - current.get("started_at", now))),
-        rem_sec=max(0, int(current.get("expires_at", now) - now)))
+    current = user_sessions.get(name)
+    running = bool(current and current.get("user_id") == user_id and current["proc"].poll() is None)
+
+    # The paid window belongs to the user/session, not to a single process.
+    # Keep reporting its deadline while the bot is stopped so the UI can show
+    # the same remaining time after Stop, Start, or Restart.
+    with get_db() as conn:
+        window = conn.execute(
+            "SELECT started_at, expires_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+            (user_id, name),
+        ).fetchone()
+
+    if window:
+        started_at = float(window["started_at"])
+        expires_at = float(window["expires_at"])
+        rem_sec = max(0, int(expires_at - now))
+    elif running:
+        started_at = float(current.get("started_at", now))
+        expires_at = float(current.get("expires_at", now))
+        rem_sec = max(0, int(expires_at - now))
+    else:
+        started_at = None
+        expires_at = None
+        rem_sec = 0
+
+    return jsonify(status="success", running=running,
+        started_at=started_at, expires_at=expires_at, rem_sec=rem_sec)
 
 
 @socketio.on("connect")
