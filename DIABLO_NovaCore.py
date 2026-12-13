@@ -2449,11 +2449,13 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/dare hi          [FFFFFF]Get a challenge in Hindi
 [FFFFFF]Each challenge includes its penalty and difficulty.
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
-                        """[b][c][FFFFFF]💬  M E S S A G E  T O O L S
+                        """[b][c][FFFFFF]💬  M E S S A G E  &  S P A M  T O O L S
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [FFFFFF]/msg [text] [times]        [FFFFFF]Message spam
 [FFFFFF]/stop msg                  [FFFFFF]Stop message spam
 [FFFFFF]/mg [text] [repeats]       [FFFFFF]Wave message spam
+[FFFFFF]/spm <uid>                 [FFFFFF]Start SPM task
+[FFFFFF]/stp <uid>                 [FFFFFF]Stop SPM task
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
                         """[b][c][FFFFFF]😂  J O K E S  &  E N T E R T A I N M E N T
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
