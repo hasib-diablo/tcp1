@@ -731,6 +731,94 @@ async def leave_channel_req(channel_id, channel_type, key, iv):
     return await GeneRaTePk((await CrEaTe_ProTo(fields)).hex(), '1215', key, iv)
 
 
+# ═══════════════════════════════════════════════════════════════
+# DIABLO .S SHARE COMMANDS — 1215 packet builders
+# ═══════════════════════════════════════════════════════════════
+
+async def _diablo_s_target(uid, chat_id, chat_type):
+    """Resolve the destination for the current private/squad/clan/room chat."""
+    if chat_type == 2:
+        return int(uid)
+    if chat_type == 1:
+        return int(globals().get("bot_clan_id") or chat_id)
+    return int(chat_id)
+
+
+async def _diablo_s_packet(uid, chat_id, chat_type, key, iv, hud_json):
+    target_id = await _diablo_s_target(uid, chat_id, chat_type)
+    bot_id = int(bot_uid or uid)
+    fields = {
+        1: 1,
+        2: {
+            1: bot_id,
+            2: target_id,
+            3: int(chat_type or 0),
+            5: int(time.time()),
+            7: 1,
+            8: hud_json,
+            9: {
+                1: "DIABLO",
+                2: int(await xBunnEr()),
+                4: 330,
+                5: 102000015,
+                8: "DIABLO",
+                10: 1,
+                11: 1,
+                13: {1: 2},
+                14: {
+                    1: 1158053040,
+                    2: 8,
+                    3: b"\\x10\\x15\\x08\\x0a\\x0b\\x15\\x0c\\x0f\\x11\\x04\\x07\\x02\\x03\\x0d\\x0e\\x12\\x01\\x05\\x06"
+                }
+            },
+            10: "en",
+            13: {2: 2, 3: 1}
+        }
+    }
+    return await GeneRaTePk((await CrEaTe_ProTo(fields)).hex(), "1215", key, iv)
+
+
+DIABLO_S_HUDS = {
+    "s1": '{"GroupID":6654519138,"Group":3,"Map":[1],"Game":1,"Match":1,"MemberNum":999999,"RequireRankMin":0,"RequireRankMax":0,"CSSpecialModeEventId":0,"GroupTag":"0;0","SecretCode":null,"RecruitCode":"1780692258731930007_bzbcklj5au","showGameBuf":0,"hasLuckyBuf":false,"hasMapBonus":false,"type":"group"}',
+    "s2": '{"GroupID":888888,"Group":100000000,"Map":[1,22,29],"Game":1,"Match":2,"MemberNum":100000000,"RequireRankMin":304,"RequireRankMax":306,"CSSpecialModeEventId":0,"GroupTag":"0;0","SecretCode":null,"RecruitCode":"1780597252574426981_7hfhzq6t6z","showGameBuf":0,"hasLuckyBuf":false,"hasMapBonus":false,"type":"group"}',
+    "s3": '{"RoomId":114286960,"gameMode":15,"groupMode":3,"currentRoomNum":999,"MaxRoomNum":999,"RecruitCode":"1780644044933419171_cva174oh74","OwnerNickname":"[B][C][I][FF0000]DIABLO","type":"RoomRecruit"}',
+    "s4": '{"GroupID":6654519138,"Group":3,"Map":[100],"Game":100,"Match":1,"MemberNum":99999999,"RequireRankMin":0,"RequireRankMax":0,"CSSpecialModeEventId":10,"GroupTag":"10;100","SecretCode":"1780692258731930007_bzbcklj5au","RecruitCode":"1780692258731930007_bzbcklj5au","showGameBuf":0,"hasLuckyBuf":true,"hasMapBonus":true,"type":"group"}',
+    "s5": '{"id":3099063260,"Name":"[B][C][I][FF0000]DIABLO","Level":999,"MemberNum":"(999/999)","Apply":1,"Declaration":"DIABLO","m_LimitLevel":100,"m_LimitRank":321,"m_LimitCSRank":321,"m_ClanBadgeID":10,"m_EntryType":1,"type":"clan"}',
+    "s6": '{"ShareCode":"#FFHUDT6O3j8tHQPFPo7eP","type":"HUDShare"}',
+    "s7": '{"WorkshopCode":"#FREEFIRE651C8B8671A6A8360CCACEE764A3CCE64204","type":"UGCMapShare"}',
+    "s8": '{"BufLoc":"T_36_YY_SOCIALBUFF_TEAM_TIPS","type":"Buf"}',
+    "s11": '{"ShareDiscountCode":"MASTER","SharerAccountID":12345678,"DiscountValue":999,"type":"RelayMartDiscountCodeShare"}'
+}
+
+
+async def handle_diablo_s_command(command, uid, chat_id, key, iv, chat_type):
+    command = command.lower().strip()
+    hud_json = DIABLO_S_HUDS.get(command)
+    if hud_json is None:
+        return False
+    try:
+        packet = await _diablo_s_packet(uid, chat_id, chat_type, key, iv, hud_json)
+        if not packet:
+            raise RuntimeError("Packet builder returned an empty packet")
+        writer = whisper_writer
+        if writer is None or writer.is_closing():
+            raise ConnectionError("Chat connection is not ready")
+        await SEndPacKeT(writer, online_writer, "ChaT", packet)
+        labels = {
+            "s1": "Battle Royale Invite", "s2": "BR Rank Invite",
+            "s3": "Room Recruit", "s4": "Invisible Royal",
+            "s5": "Guild Invite", "s6": "HUD Share",
+            "s7": "Craftland Map Share", "s8": "Invisible Buff",
+            "s11": "Relay Mart Discount Share"
+        }
+        await safe_send_message(chat_type, f"[B][C][00FF00]✅ {labels[command]} packet sent.", uid, chat_id, key, iv)
+    except Exception as exc:
+        print(f"DIABLO .{command.upper()} send error: {exc}")
+        await safe_send_message(chat_type, f"[B][C][FF0000]❌ .{command.upper()} failed: chat connection or packet error.", uid, chat_id, key, iv)
+    return True
+
+
+
 async def SPamSqForSpm(Uid, K, V):
     same_value = random.choice([4096, 16384, 8192])
     fields = {1: 33, 2: {1: int(Uid), 2: "ME", 3: 1, 4: 1,
@@ -2389,6 +2477,18 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/sadlater <name>  [FFFFFF]Sad farewell message
 [FFFFFF]/luck <name>      [FFFFFF]Fortune-style message
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]🎮  D I A B L O  S H A R E  T O O L S
+[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[FFFFFF].S1   [FFFFFF]Battle Royale Invite
+[FFFFFF].S2   [FFFFFF]BR Rank Invite
+[FFFFFF].S3   [FFFFFF]Room Recruit
+[FFFFFF].S4   [FFFFFF]Invisible Royal
+[FFFFFF].S5   [FFFFFF]Guild Invite
+[FFFFFF].S6   [FFFFFF]HUD Share
+[FFFFFF].S7   [FFFFFF]Craftland Map Share
+[FFFFFF].S8   [FFFFFF]Invisible Buff
+[FFFFFF].S11  [FFFFFF]Relay Mart Discount Share
+[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
 
                     ]
                     for page_number, page_text in enumerate(help_pages, start=1):
@@ -2462,6 +2562,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 elif inPuTMsG.strip().startswith('/s3'): await handle_badge_command('s3', inPuTMsG, uid, chat_id, key, iv, region, XX)
                 elif inPuTMsG.strip().startswith('/s4'): await handle_badge_command('s4', inPuTMsG, uid, chat_id, key, iv, region, XX)
                 elif inPuTMsG.strip().startswith('/s5'): await handle_badge_command('s5', inPuTMsG, uid, chat_id, key, iv, region, XX)
+
+                elif inPuTMsG.strip().lower() in ('.s1', '.s2', '.s3', '.s4', '.s5', '.s6', '.s7', '.s8', '.s11'):
+                    await handle_diablo_s_command(inPuTMsG.strip().lower()[1:], uid, chat_id, key, iv, XX)
 
                 elif inPuTMsG.startswith('/join '):
                     try:
