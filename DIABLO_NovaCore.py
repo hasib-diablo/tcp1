@@ -2362,7 +2362,22 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/joke             [FFFFFF]Get a joke in English
 [FFFFFF]/joke bn          [FFFFFF]Get a joke in Bengali
 [FFFFFF]/joke hi          [FFFFFF]Get a joke in Hindi
-[FFFFFF]Each joke includes a setup and punchline.
+[FFFFFF]/truth            [FFFFFF]Get a truth question
+[FFFFFF]/wyr              [FFFFFF]Would you rather?
+[FFFFFF]/quiz             [FFFFFF]Get a quiz question
+[FFFFFF]/roll             [FFFFFF]Roll two dice
+[FFFFFF]/zodiac           [FFFFFF]Random horoscope
+[FFFFFF]/weather          [FFFFFF]Fun weather-style message (not live data)
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
+                        """[b][c][FFFFFF]💌  N A M E  &  F U N  C O M M A N D S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/love <name>      [FFFFFF]Love message
+[FFFFFF]/gali <name>      [FFFFFF]Playful roast message
+[FFFFFF]/rt <name>        [FFFFFF]Random message
+[FFFFFF]/praisa <name>    [FFFFFF]Praise message
+[FFFFFF]/later <name>     [FFFFFF]Later message
+[FFFFFF]/sadlater <name>  [FFFFFF]Sad farewell message
+[FFFFFF]/luck <name>      [FFFFFF]Fortune-style message
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
 
                     ]
