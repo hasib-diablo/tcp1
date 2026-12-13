@@ -2542,7 +2542,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         await SEndPacKeT(whisper_writer, online_writer, 'OnLine', invite_packet)
                         await asyncio.sleep(1)
 
-                        leave_packet = await ExitSq(uid, key, iv)
+                        leave_packet = ExitSq(uid, key, iv)
                         await SEndPacKeT(whisper_writer, online_writer, 'OnLine', leave_packet)
                         await safe_send_message(
                             XX,
