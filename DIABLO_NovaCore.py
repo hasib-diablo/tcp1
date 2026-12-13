@@ -2483,17 +2483,17 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF].S8   [FFFFFF]Invisible Buff
 [FFFFFF].S11  [FFFFFF]Relay Mart Discount Share
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
-                        """[B][C][FF00FF]✿ 03 ┃ [00FF7F]S1 CRAFTLAND
-[B][C][FF00FF]   └─ [00FFFF]/s1 <uid>
-[B][C][FFD700]✿ 04 ┃ [00FF7F]S2 NEW V-BADGE
-[B][C][FFD700]   └─ [00FFFF]/s2 <uid>
-[B][C][FF00FF]✿ 05 ┃ [00FF7F]S3 MODERATOR
-[B][C][FF00FF]   └─ [00FFFF]/s3 <uid>
-[B][C][FFD700]✿ 06 ┃ [00FF7F]S4 SMALL V-BADGE
-[B][C][FFD700]   └─ [00FFFF]/s4 <UID>
-[B][C][FFD700]✿ 06 ┃ [00FF7F]S5 PRO BADGE
-[B][C][FFD700]   └─ [00FFFF]/s5 <UID>
-[B][C][FFFFFF]   └─ [00FFFF]/spm <uid>""",
+                        """[b][c][FFFFFF]✿ 03 ┃ [FFFFFF]S1 CRAFTLAND
+[b][c][FFFFFF]   └─ [FFFFFF]/s1 <uid>
+[b][c][FFFFFF]✿ 04 ┃ [FFFFFF]S2 NEW V-BADGE
+[b][c][FFFFFF]   └─ [FFFFFF]/s2 <uid>
+[b][c][FFFFFF]✿ 05 ┃ [FFFFFF]S3 MODERATOR
+[b][c][FFFFFF]   └─ [FFFFFF]/s3 <uid>
+[b][c][FFFFFF]✿ 06 ┃ [FFFFFF]S4 SMALL V-BADGE
+[b][c][FFFFFF]   └─ [FFFFFF]/s4 <UID>
+[b][c][FFFFFF]✿ 06 ┃ [FFFFFF]S5 PRO BADGE
+[b][c][FFFFFF]   └─ [FFFFFF]/s5 <UID>
+[b][c][FFFFFF]   └─ [FFFFFF]/spm <uid>""",
 
                     ]
                     for page_number, page_text in enumerate(help_pages, start=1):
