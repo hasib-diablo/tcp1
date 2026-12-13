@@ -2585,17 +2585,32 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     await SEndPacKeT(whisper_writer, online_writer, 'OnLine', await ExiT(uid, key, iv))
                     await safe_send_message(XX, f"[B][C]{get_random_color()}\n✅ Left the squad", uid, chat_id, key, iv)
 
-                elif inPuTMsG.startswith('/spm '):
+                elif inPuTMsG.startswith('/spm'):
                     parts = inPuTMsG.strip().split()
-                    if len(parts) >= 2 and parts[1].isdigit():
-                        tgt = parts[1]
-                        if tgt in spm_tasks: spm_tasks[tgt].cancel()
-                        spam_targets.add(tgt)
-                        save_spam_targets()
-                        spm_tasks[tgt] = asyncio.create_task(spm_loop(tgt, key, iv))
-                        await safe_send_message(XX, f"[B][C][FFFFFF]✅ {tgt} Task started for", uid, chat_id, key, iv)
+                    if len(parts) != 2 or not parts[1].isdigit():
+                        await safe_send_message(XX, "[B][C][FF0000]Usage: /spm <uid>", uid, chat_id, key, iv)
                     else:
-                        await safe_send_message(XX, f"[B][C][FF0000]Usage: /spm <uid>", uid, chat_id, key, iv)
+                        tgt = parts[1]
+                        # /spm sends one request only; stop any older repeating task for this UID.
+                        old_task = spm_tasks.pop(tgt, None)
+                        if old_task:
+                            old_task.cancel()
+                        if tgt in spam_targets:
+                            spam_targets.remove(tgt)
+                            save_spam_targets()
+
+                        await safe_send_message(XX, f"[B][C][00D1FF]Sending Player Request: {tgt}...", uid, chat_id, key, iv)
+                        try:
+                            if online_writer is None or online_writer.is_closing():
+                                raise ConnectionError("Online connection is not ready")
+                            request_packet = await SPamSqForSpm(tgt, key, iv)
+                            if not request_packet:
+                                raise RuntimeError("Request packet could not be created")
+                            await SEndPacKeT(whisper_writer, online_writer, 'OnLine', request_packet)
+                            await safe_send_message(XX, f"[B][C][00FF00]✅ Player Request Sent Successfully!\n[B][C][FFFFFF]Target: {tgt}", uid, chat_id, key, iv)
+                        except Exception as request_error:
+                            print(f"DIABLO /spm request error for {tgt}: {request_error}")
+                            await safe_send_message(XX, f"[B][C][FF0000]❌ Player Request Failed. Please try again.", uid, chat_id, key, iv)
 
                 elif inPuTMsG.startswith('/stp '):
                     parts = inPuTMsG.strip().split()
