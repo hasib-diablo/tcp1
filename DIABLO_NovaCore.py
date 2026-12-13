@@ -2449,14 +2449,17 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/dare hi          [FFFFFF]Get a challenge in Hindi
 [FFFFFF]Each challenge includes its penalty and difficulty.
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
-                        """[b][c][FFFFFF]💬  M E S S A G E  &  S P A M  T O O L S
-[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-[FFFFFF]/msg [text] [times]        [FFFFFF]Message spam
-[FFFFFF]/stop msg                  [FFFFFF]Stop message spam
-[FFFFFF]/mg [text] [repeats]       [FFFFFF]Wave message spam
-[FFFFFF]/spm <uid>                 [FFFFFF]Start SPM task
-[FFFFFF]/stp <uid>                 [FFFFFF]Stop SPM task
-[FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
+                        """[B][C][FF00FF]✿ 03 ┃ [00FF7F]S1 CRAFTLAND
+[B][C][FF00FF]   └─ [00FFFF]/s1 <uid>
+[B][C][FFD700]✿ 04 ┃ [00FF7F]S2 NEW V-BADGE
+[B][C][FFD700]   └─ [00FFFF]/s2 <uid>
+[B][C][FF00FF]✿ 05 ┃ [00FF7F]S3 MODERATOR
+[B][C][FF00FF]   └─ [00FFFF]/s3 <uid>
+[B][C][FFD700]✿ 06 ┃ [00FF7F]S4 SMALL V-BADGE
+[B][C][FFD700]   └─ [00FFFF]/s4 <UID>
+[B][C][FFD700]✿ 06 ┃ [00FF7F]S5 PRO BADGE
+[B][C][FFD700]   └─ [00FFFF]/s5 <UID>
+[B][C][FFFFFF]   └─ [00FFFF]/spm <uid>""",
                         """[b][c][FFFFFF]😂  J O K E S  &  E N T E R T A I N M E N T
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
 [FFFFFF]/joke             [FFFFFF]Get a joke in English
