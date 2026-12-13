@@ -2406,15 +2406,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/3                 [FFFFFF]Create 3-player team
 [FFFFFF]/5                 [FFFFFF]Create 5-player team
 [FFFFFF]/6                 [FFFFFF]Create 6-player team
-[FFFFFF]/e <emote>         [FFFFFF]Send named/numbered emote
-[FFFFFF]/emote <name>     [FFFFFF]Emote command alias
-[FFFFFF]/e <uid> <emote>   [FFFFFF]Send emote to player
-[FFFFFF]/menu [page]      [FFFFFF]Browse all 417 emotes
-[FFFFFF]/emotes [page]    [FFFFFF]Emote menu alias
-[FFFFFF]/evo <uid> <num>   [FFFFFF]Send evolution emote
-[FFFFFF]/evos              [FFFFFF]Start evo cycle
-[FFFFFF]/sevos             [FFFFFF]Stop evo cycle
-[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",,
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
                         """[b][c][FFFFFF]🎭  E M O T E  C O M M A N D S
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
 [FFFFFF]/e <emote>         [FFFFFF]Send named/numbered emote
