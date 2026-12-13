@@ -132,10 +132,14 @@ except Exception as _e:
     print(f"❌ DIABLO_EmoteVault.json load error: {_e}")
 
 try:
+    # Keep the complete 417-entry vault menu. The small menu JSON is only
+    # a featured-name overlay and must never replace the full emote catalogue.
     with open("DIABLO_EmoteMenu.json", "r", encoding="utf-8") as _f:
-        EMOTE_MENU = json.load(_f)
-except Exception:
-    EMOTE_MENU = {}
+        _featured_emote_menu = json.load(_f)
+    for _num, _name in _featured_emote_menu.items():
+        EMOTE_MENU.setdefault(str(_num), str(_name))
+except Exception as _e:
+    print(f"Emote featured-menu load warning: {_e}")
 
 NAME_EMOTES = {
     "ak": 909000063, "scar": 909000068, "mp40": 909000075,
@@ -2288,7 +2292,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         continue
 
                 # ⭐ /menu ⭐
-                if inPuTMsG.strip().startswith('/menu'):
+                if inPuTMsG.strip().startswith(('/menu', '/emotes')):
                     parts = inPuTMsG.strip().split()
                     page = 1
                     if len(parts) >= 2:
@@ -2315,7 +2319,10 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/5                 [FFFFFF]Create 5-player team
 [FFFFFF]/6                 [FFFFFF]Create 6-player team
 [FFFFFF]/e <emote>         [FFFFFF]Send named/numbered emote
+[FFFFFF]/emote <name>     [FFFFFF]Emote command alias
 [FFFFFF]/e <uid> <emote>   [FFFFFF]Send emote to player
+[FFFFFF]/menu [page]      [FFFFFF]Browse all 417 emotes
+[FFFFFF]/emotes [page]    [FFFFFF]Emote menu alias
 [FFFFFF]/evo <uid> <num>   [FFFFFF]Send evolution emote
 [FFFFFF]/evos              [FFFFFF]Start evo cycle
 [FFFFFF]/sevos             [FFFFFF]Stop evo cycle
@@ -2649,7 +2656,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         except ValueError:
                             await safe_send_message(XX, f"[B][C][FF0000]Usage: /p <uid> <emote> <times>", uid, chat_id, key, iv)
 
-                elif inPuTMsG.startswith('/e '):
+                elif inPuTMsG.strip().startswith(('/e ', '/emote ')):
                     parts = inPuTMsG.strip().split()
                     try:
                         if len(parts) < 2:
