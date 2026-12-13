@@ -2493,7 +2493,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/s3 <uid>    [FFFFFF]S3 MODERATOR
 [FFFFFF]/s4 <uid>    [FFFFFF]S4 SMALL V-BADGE
 [FFFFFF]/s5 <uid>    [FFFFFF]S5 PRO BADGE
-[FFFFFF]/spm <uid>   [FFFFFF]SPM COMMAND
+[FFFFFF]/spm <uid>   [FFFFFF]Send Requests to All Badges
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
 
                     ]
