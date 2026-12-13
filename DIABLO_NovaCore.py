@@ -2414,8 +2414,19 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/evo <uid> <num>   [FFFFFF]Send evolution emote
 [FFFFFF]/evos              [FFFFFF]Start evo cycle
 [FFFFFF]/sevos             [FFFFFF]Stop evo cycle
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",,
+                        """[b][c][FFFFFF]🎭  E M O T E  C O M M A N D S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/e <emote>         [FFFFFF]Send named/numbered emote
+[FFFFFF]/emote <name>      [FFFFFF]Emote command alias
+[FFFFFF]/e <uid> <emote>   [FFFFFF]Send emote to player
+[FFFFFF]/menu [page]       [FFFFFF]Browse all 417 emotes
+[FFFFFF]/emotes [page]     [FFFFFF]Emote menu alias
+[FFFFFF]/evo <uid> <num>   [FFFFFF]Send evolution emote
+[FFFFFF]/evos              [FFFFFF]Start evo cycle
+[FFFFFF]/sevos             [FFFFFF]Stop evo cycle
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
-                        """[b][c][FFFFFF]🎭  E M O T E  &  C O S M E T I C S
+                        """[b][c][FFFFFF]🎨  C O S M E T I C S
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
 [FFFFFF]/sticker           [FFFFFF]Send random sticker
 [FFFFFF]/title             [FFFFFF]Show titles
@@ -2483,17 +2494,15 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF].S8   [FFFFFF]Invisible Buff
 [FFFFFF].S11  [FFFFFF]Relay Mart Discount Share
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
-                        """[b][c][FFFFFF]✿ 03 ┃ [FFFFFF]S1 CRAFTLAND
-[b][c][FFFFFF]   └─ [FFFFFF]/s1 <uid>
-[b][c][FFFFFF]✿ 04 ┃ [FFFFFF]S2 NEW V-BADGE
-[b][c][FFFFFF]   └─ [FFFFFF]/s2 <uid>
-[b][c][FFFFFF]✿ 05 ┃ [FFFFFF]S3 MODERATOR
-[b][c][FFFFFF]   └─ [FFFFFF]/s3 <uid>
-[b][c][FFFFFF]✿ 06 ┃ [FFFFFF]S4 SMALL V-BADGE
-[b][c][FFFFFF]   └─ [FFFFFF]/s4 <UID>
-[b][c][FFFFFF]✿ 06 ┃ [FFFFFF]S5 PRO BADGE
-[b][c][FFFFFF]   └─ [FFFFFF]/s5 <UID>
-[b][c][FFFFFF]   └─ [FFFFFF]/spm <uid>""",
+                        """[b][c][FFFFFF]🎮  D I A B L O  S P A M  C O M M A N D S
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
+[FFFFFF]/s1 <uid>    [FFFFFF]S1 CRAFTLAND
+[FFFFFF]/s2 <uid>    [FFFFFF]S2 NEW V-BADGE
+[FFFFFF]/s3 <uid>    [FFFFFF]S3 MODERATOR
+[FFFFFF]/s4 <uid>    [FFFFFF]S4 SMALL V-BADGE
+[FFFFFF]/s5 <uid>    [FFFFFF]S5 PRO BADGE
+[FFFFFF]/spm <uid>   [FFFFFF]SPM COMMAND
+[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
 
                     ]
                     for page_number, page_text in enumerate(help_pages, start=1):
