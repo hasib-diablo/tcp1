@@ -2449,17 +2449,6 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/dare hi          [FFFFFF]Get a challenge in Hindi
 [FFFFFF]Each challenge includes its penalty and difficulty.
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
-                        """[B][C][FF00FF]✿ 03 ┃ [00FF7F]S1 CRAFTLAND
-[B][C][FF00FF]   └─ [00FFFF]/s1 <uid>
-[B][C][FFD700]✿ 04 ┃ [00FF7F]S2 NEW V-BADGE
-[B][C][FFD700]   └─ [00FFFF]/s2 <uid>
-[B][C][FF00FF]✿ 05 ┃ [00FF7F]S3 MODERATOR
-[B][C][FF00FF]   └─ [00FFFF]/s3 <uid>
-[B][C][FFD700]✿ 06 ┃ [00FF7F]S4 SMALL V-BADGE
-[B][C][FFD700]   └─ [00FFFF]/s4 <UID>
-[B][C][FFD700]✿ 06 ┃ [00FF7F]S5 PRO BADGE
-[B][C][FFD700]   └─ [00FFFF]/s5 <UID>
-[B][C][FFFFFF]   └─ [00FFFF]/spm <uid>""",
                         """[b][c][FFFFFF]😂  J O K E S  &  E N T E R T A I N M E N T
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]
 [FFFFFF]/joke             [FFFFFF]Get a joke in English
@@ -2494,6 +2483,17 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF].S8   [FFFFFF]Invisible Buff
 [FFFFFF].S11  [FFFFFF]Relay Mart Discount Share
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━""",
+                        """[B][C][FF00FF]✿ 03 ┃ [00FF7F]S1 CRAFTLAND
+[B][C][FF00FF]   └─ [00FFFF]/s1 <uid>
+[B][C][FFD700]✿ 04 ┃ [00FF7F]S2 NEW V-BADGE
+[B][C][FFD700]   └─ [00FFFF]/s2 <uid>
+[B][C][FF00FF]✿ 05 ┃ [00FF7F]S3 MODERATOR
+[B][C][FF00FF]   └─ [00FFFF]/s3 <uid>
+[B][C][FFD700]✿ 06 ┃ [00FF7F]S4 SMALL V-BADGE
+[B][C][FFD700]   └─ [00FFFF]/s4 <UID>
+[B][C][FFD700]✿ 06 ┃ [00FF7F]S5 PRO BADGE
+[B][C][FFD700]   └─ [00FFFF]/s5 <UID>
+[B][C][FFFFFF]   └─ [00FFFF]/spm <uid>""",
 
                     ]
                     for page_number, page_text in enumerate(help_pages, start=1):
