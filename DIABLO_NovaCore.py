@@ -1142,40 +1142,76 @@ async def check_banned(player_id):
 
 
 async def get_player_info(player_id):
-    """Fetch a Free Fire profile with strict timeouts and response validation."""
-    url = "https://das-ff-info.netlify.app/info"
+    """Fetch player info from the primary API, then the uploaded-file fallback API."""
+    uid = str(player_id).strip()
     timeout = aiohttp.ClientTimeout(total=12, connect=5, sock_read=8)
+    errors = []
+
+    # Primary endpoint already used by the active DIABLO command.
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.get(
-                url,
-                params={"uid": str(player_id).strip()},
+                "https://das-ff-info.netlify.app/info",
+                params={"uid": uid},
+                headers={"Accept": "application/json", "User-Agent": "DIABLO-Bot/1.0"},
+                ssl=False
+            ) as response:
+                body = await response.text()
+                if response.status == 200:
+                    try:
+                        payload = json.loads(body)
+                    except Exception:
+                        payload = None
+                    if isinstance(payload, dict):
+                        for wrapper in ("data", "result", "playerInfo", "player_info"):
+                            if isinstance(payload.get(wrapper), dict):
+                                payload = payload[wrapper]
+                                break
+                        if payload and payload.get("status") != "error":
+                            return True, payload
+                        errors.append(str(payload.get("message") or "Primary API returned no player data."))
+                    else:
+                        errors.append("Primary API returned invalid JSON.")
+                else:
+                    errors.append(f"Primary API HTTP {response.status}.")
+    except asyncio.TimeoutError:
+        errors.append("Primary API timed out.")
+    except aiohttp.ClientError as exc:
+        errors.append(f"Primary API connection error: {str(exc)[:80]}")
+    except Exception as exc:
+        errors.append(f"Primary API error: {str(exc)[:80]}")
+
+    # Fallback endpoint copied from the uploaded main (4).py source.
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(
+                "https://nirob-x-info.vercel.app/info",
+                params={"uid": uid},
                 headers={"Accept": "application/json", "User-Agent": "DIABLO-Bot/1.0"},
                 ssl=False
             ) as response:
                 body = await response.text()
                 if response.status != 200:
-                    return False, f"Info API returned HTTP {response.status}: {body[:160]}"
+                    return False, "Both player-info APIs failed. " + " ".join(errors) + f" Fallback HTTP {response.status}."
                 try:
                     payload = json.loads(body)
                 except Exception:
-                    return False, f"Info API returned invalid JSON: {body[:160]}"
+                    return False, "Fallback player-info API returned invalid JSON."
                 if not isinstance(payload, dict):
-                    return False, "Info API returned an unexpected response format."
-                # Unwrap common API response envelopes.
+                    return False, "Fallback player-info API returned an unexpected response format."
                 for wrapper in ("data", "result", "playerInfo", "player_info"):
                     if isinstance(payload.get(wrapper), dict):
                         payload = payload[wrapper]
                         break
-                if payload.get("status") == "error":
-                    return False, str(payload.get("message") or "Player information was not found.")
-                if not payload:
-                    return False, "Info API returned empty player data."
+                if payload.get("status") == "error" or not payload:
+                    return False, str(payload.get("message") or "Player information was not found by either API.")
                 return True, payload
     except asyncio.TimeoutError:
-        return False, "Info API timed out. Please try again in a few seconds."
-    except aiohttp.ClientError as e:
-        return False, f"Info API connection error: {str(e)[:100]}"
+        return False, "Both player-info APIs timed out. Please try again shortly."
+    except aiohttp.ClientError as exc:
+        return False, "Both player-info APIs failed. " + " ".join(errors) + f" Fallback connection error: {str(exc)[:80]}"
+    except Exception as exc:
+        return False, "Both player-info APIs failed. " + " ".join(errors) + f" Fallback error: {str(exc)[:80]}"
     except Exception as e:
         return False, f"Info API error: {str(e)[:100]}"
 
