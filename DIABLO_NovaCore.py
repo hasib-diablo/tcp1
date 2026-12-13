@@ -768,7 +768,7 @@ async def _diablo_s_packet(uid, chat_id, chat_type, key, iv, hud_json):
                 14: {
                     1: 1158053040,
                     2: 8,
-                    3: b"\\x10\\x15\\x08\\x0a\\x0b\\x15\\x0c\\x0f\\x11\\x04\\x07\\x02\\x03\\x0d\\x0e\\x12\\x01\\x05\\x06"
+                    3: b"\x10\x15\x08\x0a\x0b\x15\x0c\x0f\x11\x04\x07\x02\x03\x0d\x0e\x12\x01\x05\x06"
                 }
             },
             10: "en",
