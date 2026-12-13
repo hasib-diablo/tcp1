@@ -2411,6 +2411,42 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                         bot_enabled = False
                         await safe_send_message(XX, f"[B][C][FF0000]⛔ Bot is now OFF", uid, chat_id, key, iv)
 
+                elif inPuTMsG.strip() in ('/3', '/5', '/6'):
+                    # Create a squad invitation for the requested team size.
+                    mode_size = int(inPuTMsG.strip()[1])
+                    try:
+                        await safe_send_message(
+                            XX,
+                            f"[B][C][00FFFF]Creating a {mode_size}-player team...",
+                            uid, chat_id, key, iv
+                        )
+                        open_packet = await OpEnSq(key, iv, region)
+                        await SEndPacKeT(whisper_writer, online_writer, 'OnLine', open_packet)
+                        await asyncio.sleep(1)
+
+                        size_packet = await cHSq(mode_size, uid, key, iv, region)
+                        await SEndPacKeT(whisper_writer, online_writer, 'OnLine', size_packet)
+                        await asyncio.sleep(1)
+
+                        invite_packet = await SEnd_InV(mode_size, uid, key, iv, region)
+                        await SEndPacKeT(whisper_writer, online_writer, 'OnLine', invite_packet)
+                        await asyncio.sleep(1)
+
+                        leave_packet = await ExitSq(uid, key, iv)
+                        await SEndPacKeT(whisper_writer, online_writer, 'OnLine', leave_packet)
+                        await safe_send_message(
+                            XX,
+                            f"[B][C][00FF00]Success! {mode_size}-player team invitation sent.",
+                            uid, chat_id, key, iv
+                        )
+                    except Exception as e:
+                        print(f"/{mode_size} command error: {e}")
+                        await safe_send_message(
+                            XX,
+                            f"[B][C][FF0000]/{mode_size} failed. Please try again.",
+                            uid, chat_id, key, iv
+                        )
+
                 elif inPuTMsG.strip().startswith('/s1'): await handle_badge_command('s1', inPuTMsG, uid, chat_id, key, iv, region, XX)
                 elif inPuTMsG.strip().startswith('/s2'): await handle_badge_command('s2', inPuTMsG, uid, chat_id, key, iv, region, XX)
                 elif inPuTMsG.strip().startswith('/s3'): await handle_badge_command('s3', inPuTMsG, uid, chat_id, key, iv, region, XX)
