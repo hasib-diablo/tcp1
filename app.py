@@ -17,7 +17,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import requests
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 from flask_socketio import SocketIO, join_room
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -29,6 +29,12 @@ app.config.update(
 )
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 socketio = SocketIO(app, cors_allowed_origins=[], async_mode="threading")
+
+
+@app.get("/ads.txt")
+def ads_txt():
+    """Serve the ads.txt file from the repository root for ad-network verification."""
+    return send_from_directory(BASE_DIR, "ads.txt", mimetype="text/plain")
 
 PANEL_USER = os.environ.get("PANEL_USER", "admin")
 PANEL_PASS = os.environ.get("PANEL_PASS", "")
