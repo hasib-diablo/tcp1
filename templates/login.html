@@ -25,6 +25,8 @@ button{width:100%;height:50px;border:0;border-radius:11px;margin-top:26px;color:
 .brand-copy{position:relative;z-index:2;text-shadow:0 2px 18px #000}
 .logo span{color:#b78aff!important}
 .brand h2 span{background:linear-gradient(90deg,#b48aff,#55dfff)!important;background-clip:text!important}
+
+@media(max-width:767px){body{padding-bottom:60px}}
 </style>
 </head>
 <body>
@@ -66,4 +68,9 @@ button{width:100%;height:50px;border:0;border-radius:11px;margin-top:26px;color:
 <script>
 document.getElementById("login").addEventListener("submit",async e=>{e.preventDefault();const out=document.getElementById("error"),btn=document.getElementById("submit");out.textContent="";btn.disabled=true;btn.textContent="SIGNING IN…";try{const r=await fetch("/api/login_auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});const d=await r.json();if(r.ok&&d.status==="success"){location.href="/";return;}out.textContent=d.message||"Unable to sign in. Check your details.";}catch(_){out.textContent="Connection failed. Please try again.";}finally{btn.disabled=false;btn.textContent="SIGN IN";}});
 </script>
+
+<!-- PureAdz mobile sticky bottom banner -->
+<script async src="https://cdn.pureadz.com/ad.js"></script>
+<ins data-hz-slot="pk_live_243f784086a6b6f4e80c982d" data-hz-sticky="bottom"></ins>
+
 </body></html>
