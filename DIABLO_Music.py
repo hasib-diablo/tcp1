@@ -179,7 +179,7 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
  if s in ("1","2","3","4","5") and str(chat_id) in SEARCH:
   a=SEARCH.pop(str(chat_id));i=int(s)-1
   if i<len(a):
-   QUEUE.append(a[i]);await send("[00FF00]Queued: "+a[i]["title"][:45])
+   QUEUE.append(a[i]);PLAYLIST.append(a[i]);await send("[00FF00]Queued: "+a[i]["title"][:45])
    if not PTASK or PTASK.done():
     async def worker():
      while QUEUE:
@@ -189,6 +189,10 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
     PTASK=asyncio.create_task(worker())
   return True
  if lo=="/play" or lo.startswith("/play "):
+  if lo.startswith("/play ") and lo[6:].strip().isdigit():
+   n=int(lo[6:].strip())-1
+   if n<0 or n>=len(PLAYLIST):await send("[FF0000]Invalid playlist number.");return True
+   QUEUE.append(PLAYLIST[n])
   if not QUEUE:await send("[FFFF00]Use /search first.");return True
   if not PTASK or PTASK.done():
    async def worker():
@@ -208,6 +212,19 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
  if lo=="/skip":
   if VOICE:VOICE.q.clear()
   await send("[00FF00]Skipped.");return True
+ if lo=="/leave":
+  global VOICE_TASK
+  QUEUE.clear()
+  if VOICE:await VOICE.stop()
+  if VOICE_TASK and not VOICE_TASK.done():VOICE_TASK.cancel()
+  await send("[00FF00]Disconnected from Team Voice (squad unchanged).");return True
+ if lo.startswith("/remove "):
+  try:
+   n=int(lo.split()[1])-1
+   if n<0 or n>=len(PLAYLIST):raise ValueError()
+   removed=PLAYLIST.pop(n);await send("[00FF00]Removed: "+removed["title"][:45])
+  except Exception:await send("[FF0000]Usage: /remove <number>")
+  return True
  if lo=="/queue":await send("[FFFF00]Queue:\n"+("\n".join(x["title"][:45] for x in QUEUE) or "Empty"));return True
  if lo=="/playlist":await send("[FFFF00]Playlist:\n"+("\n".join(x["title"][:45] for x in PLAYLIST) or "Empty"));return True
  if lo in ("/np","/nowplaying"):await send("[00FF00]Now playing: "+(CURRENT["title"] if CURRENT else "Nothing"));return True
