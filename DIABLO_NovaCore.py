@@ -2171,7 +2171,7 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
 
                 # Scan live online packets for the active squad's Team Voice room.
                 try:
-                    import DIABLO_Music
+                    import __main__ as DIABLO_Music
                     for _header_len in range(3, 7):
                         _parsed_voice = get_available_room(data[_header_len:].hex())
                         if _parsed_voice:
@@ -2188,7 +2188,7 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
                     continue
 
                 try:
-                    import DIABLO_Music
+                    import __main__ as DIABLO_Music
                     DIABLO_Music.observe_voice_packet(packet_json)
                 except Exception as _music_scan_error:
                     print(f"[MUSIC] voice scan error: {_music_scan_error}")
@@ -2398,7 +2398,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 
                 # Music commands share the existing TCP session; /join remains unchanged.
                 try:
-                    import DIABLO_Music
+                    import __main__ as DIABLO_Music
                     async def _music_send(_text):
                         await safe_send_message(XX, _text, uid, chat_id, key, iv)
                     if await DIABLO_Music.handle_music_command(msg_raw.strip(), uid, chat_id, XX, region, _music_send):
