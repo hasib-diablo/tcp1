@@ -197,6 +197,10 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
   for prefix in ("VN_","BB_","IDC1_"):
    if code.upper().startswith(prefix):code=code[len(prefix):]
   if not code.isdigit():await send("[FFFF00]Usage: /musicjoin <teamcode>");return True
+  if VOICE:await VOICE.stop()
+  if VTASK and not VTASK.done():
+   VTASK.cancel()
+   await asyncio.gather(VTASK,return_exceptions=True)
   ROOM=code
   try:
    ok=await ensure(uid,region,send)
