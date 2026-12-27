@@ -14,3 +14,5 @@ Flask-SocketIO>=5.3,<6
 simple-websocket>=1.0,<2
 gunicorn>=22,<24
 protobuf>=6.30,<7
+yt-dlp
+edge-tts
