@@ -4,9 +4,6 @@
     "deno": "latest"
   },
   "deploy": {
-    "aptPackages": [
-      "libopus0",
-      "ffmpeg"
-    ]
+    "aptPackages": ["...", "libopus0", "ffmpeg"]
   }
 }
