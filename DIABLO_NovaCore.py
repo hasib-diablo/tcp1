@@ -2177,6 +2177,12 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
                     continue
 
                 try:
+                    import DIABLO_Music
+                    DIABLO_Music.observe_voice_packet(packet_json)
+                except Exception as _music_scan_error:
+                    print(f"[MUSIC] voice scan error: {_music_scan_error}")
+
+                try:
                     if ('5' in packet_json and 'data' in packet_json['5'] and
                         '1' in packet_json['5']['data'] and '8' in packet_json['5']['data']):
                         owner = packet_json['5']['data']['1']['data']
@@ -2378,6 +2384,16 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                 if not bot_enabled and not inPuTMsG.strip().startswith('/on'):
                     if inPuTMsG.strip() != '/on':
                         continue
+
+                # Music commands share the existing TCP session; /join remains unchanged.
+                try:
+                    import DIABLO_Music
+                    async def _music_send(_text):
+                        await safe_send_message(XX, _text, uid, chat_id, key, iv)
+                    if await DIABLO_Music.handle_music_command(msg_raw.strip(), uid, chat_id, XX, region, _music_send):
+                        continue
+                except Exception as _music_error:
+                    print(f"[MUSIC] command error: {_music_error}")
 
                 # ⭐ /menu ⭐
                 if inPuTMsG.strip().startswith(('/menu', '/emotes')):
