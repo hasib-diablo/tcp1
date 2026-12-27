@@ -29,13 +29,16 @@ def binp(s,u,room,ip,port,r):
  return fr(b)
 def observe_voice_packet(o):
  global ROOM,SQUAD
+ def val(x):
+  while isinstance(x,dict) and "data" in x:x=x["data"]
+  return x
  def walk(x):
   if isinstance(x,dict):
-   f=x.get("5")
+   f=val(x.get("5"))
    if isinstance(f,dict):
-    sid=f.get("1") or x.get("1")
+    sid=val(f.get("1") or x.get("1"))
     for k in ("14","31","33","17","16","20"):
-     rid=f.get(k)
+     rid=val(f.get(k))
      if sid and rid:return str(sid),str(rid)
    for v in x.values():
     z=walk(v)
@@ -50,7 +53,12 @@ def observe_voice_packet(o):
   sid,rid=z
   for p in ("VN_","BB_","IDC1_"):
    if rid.startswith(p):rid=rid[len(p):]
-  if rid.isdigit():ROOM,SQUAD=rid,sid;print("[MUSIC] Voice room detected:",ROOM)
+  if rid.isdigit():
+   if ROOM!=rid:print("[MUSIC] Team Voice room detected:",rid)
+   ROOM,SQUAD=rid,sid
+   return True
+ return False
+
 def rv(b,p):
  n=s=0
  while p<len(b):
