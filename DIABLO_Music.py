@@ -192,8 +192,9 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
     PTASK=asyncio.create_task(worker())
   else:await send("[FF0000]Invalid search result number.")
   return True
- if lo.startswith("/musicjoin"):
-  code=s[len("/musicjoin"):].strip()
+ if lo.startswith("/musicjoin") or lo.startswith("/connect"):
+  prefix="/musicjoin" if lo.startswith("/musicjoin") else "/connect"
+  code=s[len(prefix):].strip()
   for prefix in ("VN_","BB_","IDC1_"):
    if code.upper().startswith(prefix):code=code[len(prefix):]
   if not code.isdigit():await send("[FFFF00]Usage: /musicjoin <teamcode>");return True
@@ -236,7 +237,7 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
  if lo=="/skip":
   if VOICE:VOICE.q.clear()
   await send("[00FF00]Skipped.");return True
- if lo in ("/leave","/musicleave"):
+ if lo in ("/leave","/musicleave","/disconnect"):
   QUEUE.clear()
   if VOICE:await VOICE.stop()
   if VTASK and not VTASK.done():
@@ -256,13 +257,31 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
    removed=PLAYLIST.pop(n);await send("[00FF00]Removed from playlist: "+removed["title"][:45])
   except Exception:await send("[FF0000]Usage: /remove <playlist number>")
   return True
- if lo=="/queue":await send("[FFFF00]Queue:\n"+("\n".join(x["title"][:45] for x in QUEUE) or "Empty"));return True
- if lo=="/playlist":await send("[FFFF00]Playlist:\n"+("\n".join(x["title"][:45] for x in PLAYLIST) or "Empty"));return True
+ if lo=="/clear":
+  QUEUE.clear();PLAYLIST.clear()
+  if VOICE:VOICE.q.clear()
+  await send("[00FF00]Queue and playlist cleared.");return True
+ if lo=="/shuffle":
+  random.shuffle(QUEUE)
+  await send("[00FF00]Upcoming queue shuffled.");return True
+ if lo=="/voice":
+  state="Connected" if VOICE and VOICE.running else "Disconnected"
+  await send("[00FF00]Voice: "+state+" | Room: "+str(ROOM or "Not set"));return True
+ if lo=="/queue":await send("[FFFF00]Queue:\\n"+("\\n".join(x["title"][:45] for x in QUEUE) or "Empty"));return True
+ if lo=="/playlist":await send("[FFFF00]Playlist:\\n"+("\\n".join(x["title"][:45] for x in PLAYLIST) or "Empty"));return True
  if lo in ("/np","/nowplaying"):await send("[00FF00]Now playing: "+(CURRENT["title"] if CURRENT else "Nothing"));return True
+ if lo.startswith("/volume"):
+  try:
+   value=int(lo.split(maxsplit=1)[1])
+   if not 0<=value<=500:raise ValueError()
+   VOL=value/100
+   await send(f"[00FF00]Volume set to {value}%")
+  except Exception:await send("[FFFF00]Usage: /volume <0-500>")
+  return True
  if lo.startswith("/volup") or lo.startswith("/voldown"):
   try:n=float(lo.split()[1])/100 if len(lo.split())>1 else .15
   except:n=.15
-  VOL=max(.1,min(5,VOL+(n if lo.startswith("/volup") else -n)));await send(f"[00FF00]Volume {int(VOL*100)}%");return True
+  VOL=max(0,min(5,VOL+(n if lo.startswith("/volup") else -n)));await send(f"[00FF00]Volume {int(VOL*100)}%");return True
  if lo.startswith("/say "):
   try:
    f=CACHE/("say_"+str(int(time.time()))+".mp3");p=await asyncio.create_subprocess_exec("edge-tts","--text",s[5:450],"--write-media",str(f),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE);await p.communicate()
@@ -272,5 +291,5 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
   except Exception:await send("[FF0000]TTS failed; check logs.")
   return True
  if lo=="/ping":await send("[00FF00]Music system ready.");return True
- if lo in ("/music","/musichelp"):await send("[FFFF00]/search <song> | !1-!5 select | /play | /pause | /resume | /skip | /stop | /remove | /status | /musicjoin <teamcode> | /musicleave | /queue | /playlist | /nowplaying | /volup | /voldown | /say <text> | /ping");return True
+ if lo in ("/music","/musichelp"):await send("[FFFF00]MUSIC: /search <song>, !1-!5, /play [n], /queue, /playlist, /remove [n], /clear, /shuffle, /skip, /stop, /pause, /resume, /nowplaying. VOICE: /musicjoin or /connect <teamcode>, /musicleave or /disconnect, /voice, /status. AUDIO: /volume <0-500>, /volup [n], /voldown [n], /say <text>, /ping.");return True
  return False
