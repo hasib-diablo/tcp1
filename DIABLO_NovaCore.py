@@ -2169,6 +2169,17 @@ async def TcPOnLine(ip, port, key, iv, AutHToKen, reconnect_delay=0.5):
                     except Exception as e:
                         print(f"❌ Mimic error: {e}")
 
+                # Scan live online packets for the active squad's Team Voice room.
+                try:
+                    import DIABLO_Music
+                    for _header_len in range(3, 7):
+                        _parsed_voice = get_available_room(data[_header_len:].hex())
+                        if _parsed_voice:
+                            if DIABLO_Music.observe_voice_packet(json.loads(_parsed_voice)):
+                                break
+                except Exception as _voice_scan_error:
+                    print(f"[MUSIC] room scan: {_voice_scan_error}")
+
                 if not hex_data.startswith("0500"):
                     continue
                 try:
