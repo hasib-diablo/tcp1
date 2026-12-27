@@ -169,7 +169,7 @@ async def play(t,u,r,send):
   try:path.unlink()
   except:pass
 async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
- global SEARCH,QUEUE,PTASK,VOL,CURRENT
+ global SEARCH,QUEUE,PTASK,VOL,CURRENT,ROOM,VTASK,VOICE
  s=cmd.strip();lo=s.lower()
  if lo.startswith("/search"):
   query=s[len("/search"):].strip()
