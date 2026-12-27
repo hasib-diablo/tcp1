@@ -171,13 +171,16 @@ async def play(t,u,r,send):
 async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
  global SEARCH,QUEUE,PTASK,VOL,CURRENT
  s=cmd.strip();lo=s.lower()
- if lo.startswith("/search "):
+ if lo.startswith("/search"):
+  query=s[len("/search"):].strip()
+  if not query:await send("[FFFF00]Usage: /search <song name>");return True
   try:
-   a=await search(s[8:].strip());SEARCH[str(chat_id)]=a;await send("[FFFF00]Search results:\n"+"\n".join(f"[FFFFFF]{i}. {x['title'][:42]}" for i,x in enumerate(a,1))+"\n[00FF00]Reply 1-5 to play")
+   a=await search(query);SEARCH[str(chat_id)]=a[:5]
+   await send("[FFFF00]Search results:\\n"+"\\n".join(f"[FFFFFF]!{i}. {x['title'][:42]}" for i,x in enumerate(SEARCH[str(chat_id)],1))+"\\n[00FF00]Reply !1 to !5 (or 1 to 5) to play")
   except Exception:await send("[FF0000]Search failed; check logs.")
   return True
- if s in ("1","2","3","4","5") and str(chat_id) in SEARCH:
-  a=SEARCH.pop(str(chat_id));i=int(s)-1
+ if (s in ("1","2","3","4","5") or (len(s)==2 and s[0]=="!" and s[1] in "12345")) and str(chat_id) in SEARCH:
+  a=SEARCH.pop(str(chat_id));i=int(s[-1])-1
   if i<len(a):
    QUEUE.append(a[i]);PLAYLIST.append(a[i]);await send("[00FF00]Queued: "+a[i]["title"][:45])
    if not PTASK or PTASK.done():
@@ -187,6 +190,23 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
       try:await play(t,uid,region,send)
       except Exception as e:print("[MUSIC] playback:",e);await send("[FF0000]Playback failed.")
     PTASK=asyncio.create_task(worker())
+  else:await send("[FF0000]Invalid search result number.")
+  return True
+ if lo.startswith("/musicjoin"):
+  code=s[len("/musicjoin"):].strip()
+  for prefix in ("VN_","BB_","IDC1_"):
+   if code.upper().startswith(prefix):code=code[len(prefix):]
+  if not code.isdigit():await send("[FFFF00]Usage: /musicjoin <teamcode>");return True
+  ROOM=code
+  try:
+   ok=await ensure(uid,region,send)
+   await send("[00FF00]Connected to voice room." if ok else "[FF0000]Could not connect to that voice room.")
+  except Exception as e:
+   print("[MUSIC] join failed:",e);await send("[FF0000]Voice connection failed.")
+  return True
+ if lo=="/status":
+  state="Playing: "+CURRENT["title"] if CURRENT else ("Paused" if VOICE and VOICE.paused else ("Voice connected / idle" if VOICE and VOICE.running else "Stopped"))
+  await send("[00FF00]Music status: "+state+" | Queue: "+str(len(QUEUE))+" | Volume: "+str(int(VOL*100))+"%")
   return True
  if lo=="/play" or lo.startswith("/play "):
   if lo.startswith("/play ") and lo[6:].strip().isdigit():
@@ -212,18 +232,25 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
  if lo=="/skip":
   if VOICE:VOICE.q.clear()
   await send("[00FF00]Skipped.");return True
- if lo=="/leave":
-  global VOICE_TASK
+ if lo in ("/leave","/musicleave"):
   QUEUE.clear()
   if VOICE:await VOICE.stop()
-  if VOICE_TASK and not VOICE_TASK.done():VOICE_TASK.cancel()
-  await send("[00FF00]Disconnected from Team Voice (squad unchanged).");return True
+  if VTASK and not VTASK.done():
+   VTASK.cancel()
+   await asyncio.gather(VTASK,return_exceptions=True)
+  ROOM=None
+  await send("[00FF00]Disconnected from Music Voice.");return True
+ if lo=="/remove":
+  if QUEUE:
+   removed=QUEUE.pop(0);await send("[00FF00]Removed next track: "+removed["title"][:45])
+  else:await send("[FFFF00]No upcoming track in queue.")
+  return True
  if lo.startswith("/remove "):
   try:
    n=int(lo.split()[1])-1
    if n<0 or n>=len(PLAYLIST):raise ValueError()
-   removed=PLAYLIST.pop(n);await send("[00FF00]Removed: "+removed["title"][:45])
-  except Exception:await send("[FF0000]Usage: /remove <number>")
+   removed=PLAYLIST.pop(n);await send("[00FF00]Removed from playlist: "+removed["title"][:45])
+  except Exception:await send("[FF0000]Usage: /remove <playlist number>")
   return True
  if lo=="/queue":await send("[FFFF00]Queue:\n"+("\n".join(x["title"][:45] for x in QUEUE) or "Empty"));return True
  if lo=="/playlist":await send("[FFFF00]Playlist:\n"+("\n".join(x["title"][:45] for x in PLAYLIST) or "Empty"));return True
@@ -241,5 +268,5 @@ async def handle_music_command(cmd,uid,chat_id,chat_type,region,send):
   except Exception:await send("[FF0000]TTS failed; check logs.")
   return True
  if lo=="/ping":await send("[00FF00]Music system ready.");return True
- if lo in ("/music","/musichelp"):await send("[FFFF00]/search <song> /play /pause /resume /skip /stop /queue /playlist /nowplaying /np /volup /voldown /say <text> /ping");return True
+ if lo in ("/music","/musichelp"):await send("[FFFF00]/search <song> | !1-!5 select | /play | /pause | /resume | /skip | /stop | /remove | /status | /musicjoin <teamcode> | /musicleave | /queue | /playlist | /nowplaying | /volup | /voldown | /say <text> | /ping");return True
  return False
