@@ -3039,71 +3039,71 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             uid, chat_id, key, iv
                         )
 
-                elif inPuTMsG.strip().startswith('/love '):
+                elif inPuTMsG.strip().lower().startswith(('/love', '/gali', '/rt', '/praisa', '/later', '/sadlater')):
                     try:
-                        name = inPuTMsG.strip()[6:].strip()
-                        msgs = [f"[B][C][FF0000]❤️ {name} you are my love! ❤️", f"[B][C][FF0000]💕 {name} I have nothing without you! 💕", f"[B][C][FFFFFF]💖 {name} you are everything to me! 💖", f"[B][C][FF0000]💗 {name} you are my world! 💗", f"[B][C][FF0000]💘 {name} I love you so much! 💘"]
-                        for m in msgs:
-                            P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                            await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                            await asyncio.sleep(1.5)
-                    except Exception as e:
-                        print(f"Love error: {e}")
-
-                elif inPuTMsG.strip().startswith('/gali '):
-                    try:
-                        name = inPuTMsG.strip()[6:].strip()
-                        blocked = ["DIABLO", "DIABLO DIABLO", "DIABLO.DIABLO"]
-                        if name.lower() in blocked:
-                            await safe_send_message(XX, f"[B][C][FF0000]⚠️ The bot owner cannot be targeted!", uid, chat_id, key, iv)
+                        parts = inPuTMsG.strip().split(maxsplit=1)
+                        command = parts[0].lower()
+                        name = parts[1].strip() if len(parts) > 1 else ""
+                        if not name:
+                            await safe_send_message(
+                                XX, f"[B][C][FF0000]Usage: {command} <name>",
+                                uid, chat_id, key, iv
+                            )
                             continue
-                        msgs = [f"[B][C][FF0000]{name} you jerk! 🤬", f"[B][C][FF0000]{name} you little troublemaker! 🐛", f"[B][C][FF0000]{name} you silly fool! 💢", f"[B][C][FF0000]{name} you clown! 😡", f"[B][C][FF0000]{name} you rascal! 💀"]
-                        for m in msgs:
-                            P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                            await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                            await asyncio.sleep(1.5)
-                    except Exception as e:
-                        print(f"Gali error: {e}")
 
-                elif inPuTMsG.strip().startswith('/rt '):
-                    try:
-                        name = inPuTMsG.strip()[4:].strip()
-                        msgs = [f"[B][C][FF0000]😆 {name} is such a bot! 🤖", f"[B][C][FF0000]🎮 {name} is a training-ground dummy! 🗿", f"[B][C][FF0000]😂 {name} is Free Fire's biggest newbie! 🎯"]
-                        for m in msgs:
-                            P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                            await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                            await asyncio.sleep(1.5)
-                    except Exception as e:
-                        print(f"RT error: {e}")
+                        if command == '/gali' and name.casefold() in {"diablo", "diablo diablo", "diablo.diablo"}:
+                            await safe_send_message(
+                                XX, "[B][C][FF0000]⚠️ The bot owner cannot be targeted!",
+                                uid, chat_id, key, iv
+                            )
+                            continue
 
-                elif inPuTMsG.strip().startswith('/praisa '):
-                    try:
-                        name = inPuTMsG.strip()[8:].strip()
-                        msgs = [f"[B][C][FFFFFF]🌟 {name} you are an amazing person! 🌟", f"[B][C][FFFFFF]🔥 {name} your hard work will pay off! 🔥", f"[B][C][FFFFFF]💎 {name} you are unique! 💎"]
-                        for m in msgs:
-                            P = await SEndMsG(XX, m, uid, chat_id, key, iv)
-                            await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                            await asyncio.sleep(0.8)
-                    except Exception as e:
-                        print(f"Praisa error: {e}")
+                        if command == '/love':
+                            messages = [
+                                f"[B][C][FF0000]❤️ {name} you are my love! ❤️",
+                                f"[B][C][FF0000]💕 {name} I have nothing without you! 💕",
+                                f"[B][C][FFFFFF]💖 {name} you are everything to me! 💖",
+                                f"[B][C][FF0000]💗 {name} you are my world! 💗",
+                                f"[B][C][FF0000]💘 {name} I love you so much! 💘"
+                            ]
+                        elif command == '/gali':
+                            messages = [
+                                f"[B][C][FF0000]{name} you jerk! 🤬",
+                                f"[B][C][FF0000]{name} you little troublemaker! 🐛",
+                                f"[B][C][FF0000]{name} you silly fool! 💢",
+                                f"[B][C][FF0000]{name} you clown! 😡",
+                                f"[B][C][FF0000]{name} you rascal! 💀"
+                            ]
+                        elif command == '/rt':
+                            messages = [
+                                f"[B][C][FF0000]😆 {name} is such a bot! 🤖",
+                                f"[B][C][FF0000]🎮 {name} is a training-ground dummy! 🗿",
+                                f"[B][C][FF0000]😂 {name} is Free Fire's biggest newbie! 🎯"
+                            ]
+                        elif command == '/praisa':
+                            messages = [
+                                f"[B][C][FFFFFF]🌟 {name} you are an amazing person! 🌟",
+                                f"[B][C][FFFFFF]🔥 {name} your hard work will pay off! 🔥",
+                                f"[B][C][FFFFFF]💎 {name} you are unique! 💎"
+                            ]
+                        elif command == '/later':
+                            messages = [
+                                f"[B][C][FF0000]💌 Dear {name} 💌\n\nMy days pass thinking of you,\nmy heart misses you.\n\n💕 Yours forever 💕"
+                            ]
+                        else:
+                            messages = [
+                                f"[B][C][FFFFFF]💔 {name} 💔\n\nListen to the sound of a broken heart,\nyour memory returns every night.\n\n💔 Alone 💔"
+                            ]
 
-                elif inPuTMsG.strip().startswith('/later '):
-                    try:
-                        name = inPuTMsG.strip()[7:].strip()
-                        msg = f"[B][C][FF0000]💌 Dear {name} 💌\n\nMy days pass thinking of you,\nmy heart misses you।\n\n💕 Yours forever 💕"
-                        P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
-                        await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                        for message in messages:
+                            await safe_send_message(XX, message, uid, chat_id, key, iv)
+                            await asyncio.sleep(0.5)
                     except Exception as e:
-                        print(f"Later error: {e}")
-
-                elif inPuTMsG.strip().startswith('/sadlater '):
-                    try:
-                        name = inPuTMsG.strip()[10:].strip()
-                        msg = f"[B][C][FFFFFF]💔 {name} 💔\n\nListen to the sound of a broken heart,\nyour memory returns every night।\n\n💔 Alone 💔"
-                        P = await SEndMsG(XX, msg, uid, chat_id, key, iv)
-                        await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
-                    except Exception as e:
-                        print(f"Sad error: {e}")
+                        print(f"[NAME/FUN COMMAND] {command if 'command' in locals() else 'unknown'} error: {e}")
+                        await safe_send_message(
+                            XX, "[B][C][FF0000]Command failed. Please try again.",
+                            uid, chat_id, key, iv
+                        )
 
                 elif inPuTMsG.strip().lower().split(maxsplit=1)[0] == '/joke':
                     parts = inPuTMsG.strip().lower().split(maxsplit=1)
