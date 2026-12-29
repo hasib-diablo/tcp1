@@ -1593,27 +1593,44 @@ async def get_freefire_dare_api(language="en"):
 
 
 async def get_joke_api(language="en"):
-    """Fetch a two-part joke and return only its setup and punchline."""
+    """Fetch a safe joke and optionally translate it to Bengali or Hindi."""
     language = str(language or "en").strip().lower()
     if language not in ("en", "bn", "hi"):
         return False, "Unsupported language. Use en, bn, or hi."
 
+    # Use the maintained JokeAPI endpoint; the old joke-hazel endpoint had
+    # a wrapper-specific response format and could break the command.
     ok, data = await _diablo_api_json(
-        "https://joke-hazel.vercel.app/api/joke",
-        {"lang": language}
+        "https://v2.jokeapi.dev/joke/Any",
+        {"blacklistFlags": "nsfw,racist,sexist,explicit", "safe-mode": ""}
     )
     if not ok:
-        return False, f"Joke API error: {data}"
-    if not isinstance(data, dict) or data.get("status") != "success":
-        return False, "The joke service did not return a valid joke."
+        return False, f"Joke service is temporarily unavailable ({data})."
+    if not isinstance(data, dict) or data.get("error"):
+        return False, "The joke service returned an invalid response."
 
-    joke = data.get("joke") or {}
-    setup = str(joke.get("setup") or "").strip()
-    punchline = str(joke.get("punchline") or "").strip()
-    if not setup or not punchline:
-        return False, "The API did not return both the setup and punchline."
+    # JokeAPI returns either a single 'joke' or a 'setup'/'delivery' pair.
+    if data.get("type") == "twopart":
+        setup = str(data.get("setup") or "").strip()
+        punchline = str(data.get("delivery") or "").strip()
+    else:
+        setup = str(data.get("joke") or "").strip()
+        punchline = ""
 
-    return True, f"[B][C][FFFFFF]JOKE\n\nSetup: {setup}\nPunchline: {punchline}"
+    if not setup:
+        return False, "The joke service returned an empty joke."
+
+    if language in ("bn", "hi"):
+        try:
+            setup = await _translate_dare_text(setup, language)
+            if punchline:
+                punchline = await _translate_dare_text(punchline, language)
+        except Exception:
+            return False, "Joke translation is temporarily unavailable. Please try again."
+
+    if punchline:
+        return True, f"[B][C][FFFFFF]😂 J O K E\n\n[FFFFFF]{setup}\n\n[FFD700]{punchline}"
+    return True, f"[B][C][FFFFFF]😂 J O K E\n\n[FFFFFF]{setup}"
 
 
 async def get_math_result_api(expression):
@@ -3105,7 +3122,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             uid, chat_id, key, iv
                         )
 
-                elif inPuTMsG.strip().lower().split(maxsplit=1)[0] == '/joke':
+                elif inPuTMsG.strip().lower().startswith('/joke'):
                     parts = inPuTMsG.strip().lower().split(maxsplit=1)
                     language = "en"
                     if len(parts) > 1:
@@ -3114,12 +3131,25 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             language = requested.split(",", 1)[1].strip()
                         else:
                             language = requested
-                    await safe_send_message(XX, "Fetching joke...", uid, chat_id, key, iv)
-                    try:
-                        joke_ok, joke_text = await get_joke_api(language)
-                        await safe_send_message(XX, joke_text if joke_ok else f"[B][C][FF0000]{joke_text}", uid, chat_id, key, iv)
-                    except Exception as joke_error:
-                        await safe_send_message(XX, f"[B][C][FF0000]Joke API error: {str(joke_error)[:100]}", uid, chat_id, key, iv)
+                    if language not in ("en", "bn", "hi"):
+                        await safe_send_message(
+                            XX, "[B][C][FF0000]Usage: /joke | /joke bn | /joke hi",
+                            uid, chat_id, key, iv
+                        )
+                    else:
+                        await safe_send_message(XX, "[B][C][FFD700]Fetching joke...", uid, chat_id, key, iv)
+                        try:
+                            joke_ok, joke_text = await get_joke_api(language)
+                            await safe_send_message(
+                                XX, joke_text if joke_ok else f"[B][C][FF0000]{joke_text}",
+                                uid, chat_id, key, iv
+                            )
+                        except Exception as joke_error:
+                            print(f"[JOKE COMMAND] {joke_error}")
+                            await safe_send_message(
+                                XX, "[B][C][FF0000]Joke service error. Please try again.",
+                                uid, chat_id, key, iv
+                            )
 
                 elif inPuTMsG.strip().lower().split()[0] == '/dare':
                     dare_parts = inPuTMsG.strip().lower().split(maxsplit=1)
