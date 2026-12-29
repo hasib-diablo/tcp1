@@ -1834,11 +1834,15 @@ async def get_social_info_api(kind, username):
     subscribers = "N/A" if subscribers is None else str(subscribers)
     total_views = "N/A" if total_views is None else str(total_views)
     result_text = (
-        "[B][C][FF0000]YOUTUBE CHANNEL INFO\n"
-        f"[B][C][FFFFFF]Channel: {channel_name}\n"
-        f"[B][C][FFFFFF]Channel ID: {channel_id}\n"
-        f"[B][C][FFFFFF]Subscribers: {subscribers}\n"
-        f"[B][C][FFFFFF]Total Views: {total_views}"
+        "[B][C][FF0033]╭[FFFFFF]─[FF0033]╮[FFFFFF]╔════════════╗\\n"
+        "[C][B][FFFFFF]│[FF0033]▶[FFFFFF]│[FFFFFF]║[FF0033]YOUTUBE INFO[FFFFFF]║\\n"
+        "[C][B][FF0033]╰[FFFFFF]─[FF0033]╯[FFFFFF]╚════════════╝\\n"
+        "[C][B][FF0033]━━━━━━━━━━━━━━━━━━\\n"
+        f"[C][B][FFFFFF]Channel     : [FF0033]{channel_name}\\n"
+        f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id}\\n"
+        f"[C][B][FFFFFF]Subscribers : [FF0033]{subscribers}\\n"
+        f"[C][B][FFFFFF]Total Views : [FF0033]{total_views}\\n"
+        "[C][B][FF0033]━━━━━━━━━━━━━━━━━━"
     )
     return True, result_text, description
 
