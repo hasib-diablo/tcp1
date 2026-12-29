@@ -42,8 +42,6 @@ ADMIN_PASSKEY = os.environ.get("ADMIN_PASSKEY", "")
 GUILD_API_BASE = os.environ.get(
     "GUILD_API_BASE", "https://danger-guild-management-web.vercel.app"
 ).rstrip("/")
-CREDIT_SITE_URL = os.environ.get("CREDIT_SITE_URL", "https://diablo-tcp-creadit.vercel.app").rstrip("/")
-CREDIT_SHARED_SECRET = os.environ.get("TCP_CREDIT_SHARED_SECRET", "")
 VPLINK_API_KEY = (os.environ.get("VPLINK_API_TOKEN") or os.environ.get("VPLINK_API_KEY") or "").strip()
 VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/api"
 
@@ -82,7 +80,7 @@ def _vplink_short_url(destination_url):
 def _safe_upstream_preview(value):
     """Keep useful upstream diagnostics without leaking configured credentials."""
     preview = str(value or "")[:500]
-    for secret in (VPLINK_API_KEY, CREDIT_SHARED_SECRET):
+    for secret in (VPLINK_API_KEY,):
         if secret:
             preview = preview.replace(secret, "[REDACTED]")
     return preview
@@ -115,8 +113,6 @@ def init_user_db():
             )
         """)
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
-        if "credits" not in columns:
-            conn.execute("ALTER TABLE users ADD COLUMN credits INTEGER NOT NULL DEFAULT 0")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS signup_ip_locks (
                 ip_hash TEXT PRIMARY KEY,
@@ -147,25 +143,11 @@ def init_user_db():
         if "paused_at" not in window_columns:
             conn.execute("ALTER TABLE bot_run_windows ADD COLUMN paused_at REAL")
         conn.execute("""
-            CREATE TABLE IF NOT EXISTS credit_link_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tcp_user_id INTEGER NOT NULL,
-                claim_id TEXT,
-                claim_url TEXT,
-                vplink_url TEXT,
-                status TEXT NOT NULL,
-                error TEXT,
-                created_at TEXT NOT NULL
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS credit_admin_audit (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                admin_user TEXT NOT NULL,
-                target_user_id INTEGER NOT NULL,
-                amount INTEGER NOT NULL,
-                note TEXT,
-                created_at TEXT NOT NULL
+            CREATE TABLE IF NOT EXISTS user_time_limits (
+                user_id INTEGER PRIMARY KEY,
+                limit_seconds INTEGER NOT NULL DEFAULT 7200,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
         conn.execute("""
@@ -175,69 +157,6 @@ def init_user_db():
                 session_name TEXT NOT NULL,
                 message TEXT NOT NULL,
                 created_at TEXT NOT NULL
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS credit_activity_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                link_id INTEGER,
-                event TEXT NOT NULL,
-                status TEXT NOT NULL,
-                message TEXT,
-                created_at TEXT NOT NULL
-            )
-        """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS coupons (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                code TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                credits INTEGER NOT NULL,
-                max_uses INTEGER NOT NULL DEFAULT 1,
-                active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS coupon_redemptions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                coupon_id INTEGER NOT NULL,
-                user_id INTEGER NOT NULL,
-                credits_awarded INTEGER NOT NULL,
-                redeemed_at TEXT NOT NULL,
-                UNIQUE(coupon_id, user_id),
-                FOREIGN KEY(coupon_id) REFERENCES coupons(id),
-                FOREIGN KEY(user_id) REFERENCES users(id)
-            )
-        """)
-        coupon_columns = {row["name"] for row in conn.execute("PRAGMA table_info(coupons)").fetchall()}
-        for column, definition in {
-            "source": "TEXT NOT NULL DEFAULT 'manual'",
-            "destination_url": "TEXT",
-            "short_url": "TEXT",
-            "assigned_to": "INTEGER",
-            "task_id": "TEXT",
-            "used_by": "INTEGER",
-            "used_at": "TEXT",
-        }.items():
-            if column not in coupon_columns:
-                conn.execute(f"ALTER TABLE coupons ADD COLUMN {column} {definition}")
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS coupon_task_links (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                coupon_id INTEGER NOT NULL UNIQUE,
-                coupon_code TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                destination_url TEXT NOT NULL,
-                short_url TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'available',
-                assigned_to INTEGER,
-                task_id TEXT,
-                created_at TEXT NOT NULL,
-                assigned_at TEXT,
-                completed_at TEXT,
-                redeemed_at TEXT,
-                FOREIGN KEY(coupon_id) REFERENCES coupons(id),
-                FOREIGN KEY(assigned_to) REFERENCES users(id)
             )
         """)
         # Preserve the existing PANEL_USER/PANEL_PASS setup as the first admin.
@@ -421,9 +340,11 @@ def register_auth():
             if conn.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (username,)).fetchone():
                 return jsonify(status="error", message="That username is already taken."), 409
             cursor = conn.execute(
-                "INSERT INTO users (username, password_hash, role, created_at, credits) VALUES (?, ?, 'user', ?, 4)",
+                "INSERT INTO users (username, password_hash, role, created_at) VALUES (?, ?, 'user', ?)",
                 (username, generate_password_hash(password), created_at)
             )
+            conn.execute("INSERT OR IGNORE INTO user_time_limits (user_id, limit_seconds, updated_at) VALUES (?, 7200, ?)",
+                         (cursor.lastrowid, created_at))
             conn.execute(
                 "INSERT INTO signup_ip_locks (ip_hash, user_id, created_at) VALUES (?, ?, ?)",
                 (ip_hash, cursor.lastrowid, created_at)
@@ -438,7 +359,7 @@ def register_auth():
             code="ACCOUNT_ALREADY_EXISTS",
             message="You already have an account. Please log in instead of creating another one."
         ), 409
-    return jsonify(status="success", message="Account created. 4 welcome credits have been added.", credits=4), 201
+    return jsonify(status="success", message="Account created successfully."), 201
 
 @app.post("/api/login_auth")
 def login_auth():
@@ -487,571 +408,11 @@ def health():
 @api_login_required
 def current_user():
     with get_db() as conn:
-        row = conn.execute("SELECT username, credits FROM users WHERE id = ?", (session.get("user_id"),)).fetchone()
+        row = conn.execute("SELECT username FROM users WHERE id = ?", (session.get("user_id"),)).fetchone()
     if not row:
         session.clear()
         return jsonify(status="error", message="User not found"), 404
-    return jsonify(status="success", username=row["username"], credits=int(row["credits"] or 0))
-
-
-def _credit_activity(event, status, message="", link_id=None):
-    created_at = datetime.now(timezone.utc).isoformat()
-    safe_message = _safe_upstream_preview(message)[:500]
-    with get_db() as conn:
-        conn.execute(
-            "INSERT INTO credit_activity_logs (link_id, event, status, message, created_at) VALUES (?, ?, ?, ?, ?)",
-            (link_id, str(event)[:80], str(status)[:30], safe_message, created_at),
-        )
-    app.logger.info("CREDIT_ACTIVITY event=%s status=%s link_id=%s message=%s",
-                    event, status, link_id, safe_message)
-
-
-def _create_claim_for_user(tcp_user_id):
-    """Create a credit claim only; VPLINK conversion is a separate admin action."""
-    created_at = datetime.now(timezone.utc).isoformat()
-    claim_id = None
-    claim_url = None
-    try:
-        response = requests.post(
-            CREDIT_SITE_URL + "/api/claim/create",
-            json={"tcpUserId": int(tcp_user_id)},
-            headers={"X-TCP-Credit-Secret": CREDIT_SHARED_SECRET},
-            timeout=15,
-        )
-        try:
-            payload = response.json()
-        except ValueError:
-            payload = {}
-        if not response.ok or not isinstance(payload, dict) or not payload.get("ok") or not payload.get("url"):
-            raise RuntimeError("Credit claim service rejected the request.")
-        claim_id = str(payload.get("claimId") or "")
-        claim_url = str(payload["url"])
-        status = "PENDING_VPLINK"
-        error = None
-    except Exception as exc:
-        status = "FAILED"
-        error = _safe_upstream_preview(exc)[:300]
-        app.logger.warning("Credit claim creation failed for user_id=%s: %s", tcp_user_id, error)
-    with get_db() as conn:
-        cursor = conn.execute(
-            """INSERT INTO credit_link_logs
-               (tcp_user_id, claim_id, claim_url, vplink_url, status, error, created_at)
-               VALUES (?, ?, ?, NULL, ?, ?, ?)""",
-            (int(tcp_user_id), claim_id, claim_url, status, error, created_at),
-        )
-        link_id = cursor.lastrowid
-    _credit_activity("CLAIM_GENERATE", "SUCCESS" if claim_url else "FAILED",
-                     "Claim link created" if claim_url else (error or "Claim creation failed"), link_id)
-    return {"status": "success" if claim_url else "failed", "id": link_id,
-            "claimId": claim_id, "claimUrl": claim_url, "error": error}
-
-
-@app.post("/api/admin/credit")
-@api_login_required
-def admin_credit_management():
-    data = request.get_json(silent=True) or {}
-    if not session.get("is_admin"):
-        return jsonify(status="error", message="Admin access required."), 403
-    action = str(data.get("action") or "overview").lower()
-
-    if action == "overview":
-        with get_db() as conn:
-            users = conn.execute(
-                "SELECT id, username, role, credits, created_at FROM users ORDER BY id DESC"
-            ).fetchall()
-            links = conn.execute(
-                """SELECT l.id, l.tcp_user_id, u.username, l.claim_id, l.claim_url,
-                          l.vplink_url, l.status, l.error, l.created_at
-                   FROM credit_link_logs l LEFT JOIN users u ON u.id=l.tcp_user_id
-                   ORDER BY l.id DESC LIMIT 100"""
-            ).fetchall()
-            audits = conn.execute(
-                """SELECT a.id, a.admin_user, a.target_user_id, u.username,
-                          a.amount, a.note, a.created_at
-                   FROM credit_admin_audit a LEFT JOIN users u ON u.id=a.target_user_id
-                   ORDER BY a.id DESC LIMIT 100"""
-            ).fetchall()
-            activity = conn.execute(
-                "SELECT id, link_id, event, status, message, created_at FROM credit_activity_logs ORDER BY id DESC LIMIT 100"
-            ).fetchall()
-            coupons = conn.execute(
-                """SELECT c.id, c.code, c.credits, c.max_uses, c.active, c.created_at,
-                          c.source, c.destination_url, c.short_url, c.assigned_to, c.used_by,
-                          COUNT(r.id) AS used_count,
-                          GROUP_CONCAT(u.username, ', ') AS redeemed_by
-                   FROM coupons c
-                   LEFT JOIN coupon_redemptions r ON r.coupon_id=c.id
-                   LEFT JOIN users u ON u.id=r.user_id
-                   GROUP BY c.id ORDER BY c.id DESC"""
-            ).fetchall()
-        return jsonify(
-            status="success",
-            vplink={"configured": bool(VPLINK_API_KEY), "mode": "automatic" if VPLINK_API_KEY else "needs_api_token", "auto_available": bool(VPLINK_API_KEY)},
-            credit_service={"configured": bool(CREDIT_SHARED_SECRET), "site": CREDIT_SITE_URL},
-            users=[dict(row) for row in users],
-            links=[dict(row) for row in links],
-            audits=[dict(row) for row in audits],
-            activity=[dict(row) for row in activity],
-            coupons=[dict(row) for row in coupons],
-        )
-
-    if action in ("generate_coupons", "import_coupons"):
-        if not VPLINK_API_KEY:
-            return jsonify(status="error", message="VPLINK_API_TOKEN (or VPLINK_API_KEY) is missing from Railway Variables."), 503
-        try:
-            credits = int(data.get("credits", 4))
-            count = int(data.get("count", 1)) if action == "generate_coupons" else 0
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Enter a valid credit amount and quantity."), 400
-        if not 1 <= credits <= 100000:
-            return jsonify(status="error", message="Credits must be between 1 and 100000."), 400
-        generated, failures, duplicates, invalid = [], [], [], []
-        now = datetime.now(timezone.utc).isoformat()
-        with get_db() as conn:
-            if action == "generate_coupons":
-                if not 1 <= count <= 20:
-                    return jsonify(status="error", message="Quantity must be between 1 and 20."), 400
-                for _ in range(count):
-                    code = ""
-                    for _attempt in range(10):
-                        candidate = "DIABLO-" + os.urandom(4).hex().upper()
-                        if not conn.execute("SELECT 1 FROM coupons WHERE code=?", (candidate,)).fetchone():
-                            code = candidate
-                            break
-                    if not code:
-                        failures.append({"error": "Could not create a unique coupon code"})
-                        continue
-                    destination = "https://" + code + ".com"
-                    try:
-                        short_url = _vplink_short_url(destination)
-                        cur = conn.execute(
-                            """INSERT INTO coupons
-                               (code, credits, max_uses, active, created_at, source, destination_url, short_url)
-                               VALUES (?, ?, 1, 1, ?, 'vplink_coupon', ?, ?)""",
-                            (code, credits, now, destination, short_url)
-                        )
-                        conn.execute(
-                            """INSERT INTO coupon_task_links
-                               (coupon_id, coupon_code, destination_url, short_url, status, created_at)
-                               VALUES (?, ?, ?, ?, 'available', ?)""",
-                            (cur.lastrowid, code, destination, short_url, now)
-                        )
-                        generated.append({"code": code, "destination_url": destination, "short_url": short_url, "credits": credits})
-                    except Exception as exc:
-                        failures.append({"code": code, "error": _safe_upstream_preview(exc)[:180]})
-            else:
-                raw_lines = str(data.get("codes") or "").splitlines()
-                if not raw_lines or len(raw_lines) > 2000:
-                    return jsonify(status="error", message="Paste 1–2000 coupon codes, one per line."), 400
-                for raw in raw_lines:
-                    raw = raw.strip()
-                    if not raw:
-                        continue
-                    code = _normalize_coupon_input(raw)
-                    if not code:
-                        invalid.append(raw[:120])
-                        continue
-                    if conn.execute("SELECT 1 FROM coupons WHERE code=?", (code,)).fetchone():
-                        duplicates.append(code)
-                        continue
-                    destination = "https://" + code + ".com"
-                    try:
-                        short_url = _vplink_short_url(destination)
-                        cur = conn.execute(
-                            """INSERT INTO coupons
-                               (code, credits, max_uses, active, created_at, source, destination_url, short_url)
-                               VALUES (?, ?, 1, 1, ?, 'vplink_coupon', ?, ?)""",
-                            (code, credits, now, destination, short_url)
-                        )
-                        conn.execute(
-                            """INSERT INTO coupon_task_links
-                               (coupon_id, coupon_code, destination_url, short_url, status, created_at)
-                               VALUES (?, ?, ?, ?, 'available', ?)""",
-                            (cur.lastrowid, code, destination, short_url, now)
-                        )
-                        generated.append({"code": code, "destination_url": destination, "short_url": short_url, "credits": credits})
-                    except Exception as exc:
-                        failures.append({"code": code, "error": _safe_upstream_preview(exc)[:180]})
-        _credit_activity("COUPON_AUTO_CREATE", "SUCCESS" if generated else "FAILED",
-                         f"{len(generated)} coupon(s) converted through VPlink; {len(failures)} failed.")
-        import_ok = bool(generated) or (action == "import_coupons" and not failures and not invalid)
-        return jsonify(status="success" if import_ok else "error",
-                       message=f"{len(generated)} coupon(s) created and added to Task Pool.",
-                       generated=generated, added=len(generated), failed=failures,
-                       duplicates=duplicates, invalid=invalid), (200 if import_ok else 502)
-
-    if action == "create_coupon":
-        code = str(data.get("code") or "").replace(" ", "").upper()
-        try:
-            credits = int(data.get("credits"))
-            max_uses = int(data.get("max_uses", 1))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Enter valid credit amount and maximum uses."), 400
-        if not re.fullmatch(r"[A-Z0-9_-]{4,32}", code):
-            return jsonify(status="error", message="Coupon code must be 4–32 characters (A-Z, 0-9, _ or -)."), 400
-        if not (1 <= credits <= 100000 and 1 <= max_uses <= 100000):
-            return jsonify(status="error", message="Credits and maximum uses must be between 1 and 100000."), 400
-        try:
-            with get_db() as conn:
-                conn.execute(
-                    "INSERT INTO coupons (code, credits, max_uses, active, created_at) VALUES (?, ?, ?, 1, ?)",
-                    (code, credits, max_uses, datetime.now(timezone.utc).isoformat()),
-                )
-        except sqlite3.IntegrityError:
-            return jsonify(status="error", message="That coupon code already exists."), 409
-        _credit_activity("COUPON_CREATE", "SUCCESS", f"Coupon {code} created for {credits} credits; max uses {max_uses}.")
-        return jsonify(status="success", message=f"Coupon {code} created.", code=code)
-
-    if action == "edit_coupon":
-        try:
-            coupon_id = int(data.get("coupon_id"))
-            credits = int(data.get("credits"))
-            max_uses = int(data.get("max_uses"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Enter valid coupon, credit amount and usage limit."), 400
-        if not (1 <= credits <= 100000 and 1 <= max_uses <= 100000):
-            return jsonify(status="error", message="Credits and maximum uses must be between 1 and 100000."), 400
-        with get_db() as conn:
-            coupon = conn.execute("SELECT id, code FROM coupons WHERE id=?", (coupon_id,)).fetchone()
-            if not coupon:
-                return jsonify(status="error", message="Coupon not found."), 404
-            used = conn.execute("SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?", (coupon_id,)).fetchone()["n"]
-            if max_uses < used:
-                return jsonify(status="error", message=f"Usage limit cannot be lower than the {used} completed redemption(s)."), 400
-            conn.execute("UPDATE coupons SET credits=?, max_uses=? WHERE id=?", (credits, max_uses, coupon_id))
-        _credit_activity("COUPON_EDIT", "SUCCESS", f"Coupon {coupon['code']} updated: {credits} credits; max uses {max_uses}.")
-        return jsonify(status="success", message="Coupon updated.")
-
-    if action == "toggle_coupon":
-        try:
-            coupon_id = int(data.get("coupon_id"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Invalid coupon."), 400
-        with get_db() as conn:
-            coupon = conn.execute("SELECT id, code, active FROM coupons WHERE id=?", (coupon_id,)).fetchone()
-            if not coupon:
-                return jsonify(status="error", message="Coupon not found."), 404
-            new_active = 0 if coupon["active"] else 1
-            conn.execute("UPDATE coupons SET active=? WHERE id=?", (new_active, coupon_id))
-        _credit_activity("COUPON_STATUS", "SUCCESS", f"Coupon {coupon['code']} {'enabled' if new_active else 'disabled'}.")
-        return jsonify(status="success", message="Coupon " + ("enabled." if new_active else "disabled."))
-
-    if action == "delete_coupon":
-        try:
-            coupon_id = int(data.get("coupon_id"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Invalid coupon."), 400
-        with get_db() as conn:
-            coupon = conn.execute("SELECT id, code FROM coupons WHERE id=?", (coupon_id,)).fetchone()
-            if not coupon:
-                return jsonify(status="error", message="Coupon not found."), 404
-            used = conn.execute("SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?", (coupon_id,)).fetchone()["n"]
-            if used:
-                return jsonify(status="error", message="This coupon has redemptions. Disable it instead of deleting it."), 409
-            conn.execute("DELETE FROM coupon_task_links WHERE coupon_id=?", (coupon_id,))
-            conn.execute("DELETE FROM coupons WHERE id=?", (coupon_id,))
-        _credit_activity("COUPON_DELETE", "SUCCESS", f"Unused coupon {coupon['code']} deleted.")
-        return jsonify(status="success", message="Unused coupon deleted.")
-
-    if action == "grant":
-        try:
-            target_id = int(data.get("user_id"))
-            amount = int(data.get("amount"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Valid user ID and credit amount are required."), 400
-        if target_id <= 0 or amount <= 0 or amount > 100000:
-            return jsonify(status="error", message="Credit amount must be between 1 and 100000."), 400
-        note = str(data.get("note") or "").strip()[:200]
-        admin_name = str(session.get("username") or "admin")
-        with get_db() as conn:
-            target = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
-            if not target:
-                return jsonify(status="error", message="User not found."), 404
-            conn.execute("UPDATE users SET credits = credits + ? WHERE id=?", (amount, target_id))
-            conn.execute(
-                """INSERT INTO credit_admin_audit
-                   (admin_user, target_user_id, amount, note, created_at)
-                   VALUES (?, ?, ?, ?, ?)""",
-                (admin_name, target_id, amount, note, datetime.now(timezone.utc).isoformat()),
-            )
-            updated = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()
-        return jsonify(status="success", message=f"Added {amount} credits to {target['username']}.",
-                       username=target["username"], credits=int(updated["credits"]))
-
-    if action in ("adjust", "reset_password", "delete_user"):
-        try:
-            target_id = int(data.get("user_id"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Select a valid user."), 400
-        with get_db() as conn:
-            target = conn.execute("SELECT id, username, role FROM users WHERE id=?", (target_id,)).fetchone()
-            if not target:
-                return jsonify(status="error", message="User not found."), 404
-            if target["role"] == "admin":
-                return jsonify(status="error", message="Admin accounts cannot be changed or deleted here."), 403
-            if action == "adjust":
-                try:
-                    amount = int(data.get("amount"))
-                except (TypeError, ValueError):
-                    return jsonify(status="error", message="Enter a valid credit amount."), 400
-                if amount == 0 or abs(amount) > 100000:
-                    return jsonify(status="error", message="Adjustment must be between -100000 and 100000, excluding zero."), 400
-                current = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()["credits"]
-                if int(current or 0) + amount < 0:
-                    return jsonify(status="error", message="This adjustment would make the balance negative."), 400
-                conn.execute("UPDATE users SET credits=credits+? WHERE id=?", (amount, target_id))
-                conn.execute(
-                    "INSERT INTO credit_admin_audit (admin_user,target_user_id,amount,note,created_at) VALUES (?,?,?,?,?)",
-                    (str(session.get("username") or "admin"), target_id, amount, "Admin balance adjustment", datetime.now(timezone.utc).isoformat())
-                )
-                updated = conn.execute("SELECT credits FROM users WHERE id=?", (target_id,)).fetchone()["credits"]
-                _credit_activity("USER_CREDIT_ADJUST", "SUCCESS", f"{amount:+d} credits applied to {target['username']}.")
-                return jsonify(status="success", message=f"{amount:+d} credits applied to {target['username']}.", credits=int(updated))
-            if action == "reset_password":
-                new_password = str(data.get("new_password") or "")
-                if len(new_password) < 8 or len(new_password) > 128:
-                    return jsonify(status="error", message="Password must be 8–128 characters."), 400
-                conn.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(new_password), target_id))
-                _credit_activity("USER_PASSWORD_RESET", "SUCCESS", f"Admin reset password for {target['username']}.")
-                return jsonify(status="success", message=f"Password updated for {target['username']}.")
-            # Removing a user also releases both registration locks.
-            conn.execute("DELETE FROM signup_ip_locks WHERE user_id=?", (target_id,))
-            conn.execute("DELETE FROM signup_device_locks WHERE user_id=?", (target_id,))
-            conn.execute("DELETE FROM bot_run_windows WHERE user_id=?", (target_id,))
-            conn.execute("DELETE FROM users WHERE id=?", (target_id,))
-        _credit_activity("USER_DELETE", "SUCCESS", f"Admin deleted user {target['username']} (#{target_id}).")
-        return jsonify(status="success", message=f"User {target['username']} deleted.")
-
-    if action == "generate":
-        if not CREDIT_SHARED_SECRET:
-            return jsonify(status="error", message="Credit service secret is not configured."), 503
-        try:
-            target_id = int(data.get("user_id"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Select a valid user."), 400
-        with get_db() as conn:
-            target = conn.execute("SELECT id, username FROM users WHERE id=?", (target_id,)).fetchone()
-        if not target:
-            return jsonify(status="error", message="User not found."), 404
-        result = _create_claim_for_user(target_id)
-        if result["status"] != "success":
-            return jsonify(status="error", message=result["error"] or "Claim generation failed.",
-                           claimId=result["claimId"]), 502
-        return jsonify(status="success", linkId=result["id"], username=target["username"],
-                       claimId=result["claimId"], claimUrl=result["claimUrl"],
-                       message="Claim created. Convert it manually in VPLINK, then save the short URL here.")
-
-    if action == "save_conversion":
-        try:
-            link_id = int(data.get("link_id"))
-        except (TypeError, ValueError):
-            return jsonify(status="error", message="Select a valid claim link."), 400
-        short_url = str(data.get("vplink_url") or "").strip()
-        from urllib.parse import urlparse
-        parsed = urlparse(short_url)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            return jsonify(status="error", message="Enter the full VPLINK short URL (https://...)."), 400
-        with get_db() as conn:
-            link = conn.execute("SELECT id FROM credit_link_logs WHERE id=?", (link_id,)).fetchone()
-            if not link:
-                return jsonify(status="error", message="Claim link not found."), 404
-            conn.execute("UPDATE credit_link_logs SET vplink_url=?, status='CONVERTED', error=NULL WHERE id=?",
-                         (short_url, link_id))
-        _credit_activity("VPLINK_MANUAL_CONVERT", "SUCCESS", "Admin saved converted URL: " + short_url, link_id)
-        return jsonify(status="success", message="VPLINK URL saved.", url=short_url)
-
-    if action == "auto_convert":
-        _credit_activity("VPLINK_AUTO_CONVERT", "BLOCKED",
-                         "Automatic conversion is disabled until the official VPLINK API details are configured.")
-        return jsonify(status="error",
-                       message="Auto Convert is not active yet: official VPLINK API endpoint/documentation is required."), 503
-
-
-    return jsonify(status="error", message="Unknown credit action."), 400
-
-
-def _normalize_coupon_input(value):
-    raw = str(value or "").strip()
-    if not raw:
-        return ""
-    has_scheme = bool(re.match(r"^https?://", raw, re.I))
-    candidate = re.sub(r"^https?://", "", raw, flags=re.I) if has_scheme else raw
-    candidate = candidate.rstrip("/")
-    domain = re.fullmatch(r"([A-Z0-9_-]{4,64})\.com", candidate, re.I)
-    if domain:
-        return domain.group(1).upper()
-    # A URL must include the exact .com suffix; only a bare code may omit it.
-    if has_scheme or "://" in candidate or "/" in candidate or "." in candidate:
-        return ""
-    code = candidate.upper()
-    return code if re.fullmatch(r"[A-Z0-9_-]{4,64}", code) else ""
-
-
-@app.post("/api/coupon/redeem")
-@api_login_required
-def redeem_coupon():
-    data = request.get_json(silent=True) or {}
-    code = _normalize_coupon_input(data.get("code"))
-    if not code:
-        return jsonify(status="error", message="Enter a valid coupon code or the exact https://CODE.com URL."), 400
-    user_id = int(session["user_id"])
-    try:
-        with get_db() as conn:
-            conn.execute("BEGIN IMMEDIATE")
-            coupon = conn.execute(
-                "SELECT id, code, credits, max_uses, active FROM coupons WHERE code=? COLLATE NOCASE",
-                (code,),
-            ).fetchone()
-            if not coupon:
-                return jsonify(status="error", message="Invalid coupon code."), 404
-            if not coupon["active"]:
-                return jsonify(status="error", message="This coupon is disabled."), 400
-            full_coupon = conn.execute("SELECT assigned_to, source FROM coupons WHERE id=?", (coupon["id"],)).fetchone()
-            if full_coupon["assigned_to"] is not None and int(full_coupon["assigned_to"]) != user_id:
-                return jsonify(status="error", message="This coupon is assigned to another user."), 403
-            already = conn.execute(
-                "SELECT id FROM coupon_redemptions WHERE coupon_id=? AND user_id=?",
-                (coupon["id"], user_id),
-            ).fetchone()
-            if already:
-                return jsonify(status="error", message="You have already redeemed this coupon."), 409
-            used = conn.execute(
-                "SELECT COUNT(*) AS n FROM coupon_redemptions WHERE coupon_id=?",
-                (coupon["id"],),
-            ).fetchone()["n"]
-            if used >= coupon["max_uses"]:
-                return jsonify(status="error", message="This coupon has already been fully used."), 409
-            now = datetime.now(timezone.utc).isoformat()
-            conn.execute(
-                "INSERT INTO coupon_redemptions (coupon_id, user_id, credits_awarded, redeemed_at) VALUES (?, ?, ?, ?)",
-                (coupon["id"], user_id, coupon["credits"], now),
-            )
-            conn.execute("UPDATE users SET credits=credits+? WHERE id=?", (coupon["credits"], user_id))
-            conn.execute("UPDATE coupons SET used_by=?, used_at=? WHERE id=?", (user_id, now, coupon["id"]))
-            conn.execute("UPDATE coupon_task_links SET status='redeemed', redeemed_at=? WHERE coupon_id=?", (now, coupon["id"]))
-            updated = conn.execute("SELECT credits FROM users WHERE id=?", (user_id,)).fetchone()
-    except sqlite3.IntegrityError:
-        return jsonify(status="error", message="This coupon has already been redeemed by this account."), 409
-    _credit_activity("COUPON_REDEEM", "SUCCESS", f"Coupon {coupon['code']} redeemed by user_id={user_id}; +{coupon['credits']} credits.")
-    return jsonify(status="success", message=f"Coupon redeemed! {coupon['credits']} credits added.",
-                   awarded=int(coupon["credits"]), credits=int(updated["credits"]))
-
-
-@app.get("/api/task/current")
-@api_login_required
-def current_coupon_task():
-    user_id = int(session["user_id"])
-    with get_db() as conn:
-        row = conn.execute(
-            """SELECT t.id, t.task_id, t.short_url, t.status, t.coupon_code, t.created_at,
-                      c.credits
-               FROM coupon_task_links t JOIN coupons c ON c.id=t.coupon_id
-               WHERE t.assigned_to=? AND t.status IN ('assigned','completed')
-               ORDER BY t.id DESC LIMIT 1""", (user_id,)
-        ).fetchone()
-    if not row:
-        return jsonify(status="success", task=None)
-    task = dict(row)
-    if task["status"] != "completed":
-        task.pop("coupon_code", None)
-        task.pop("credits", None)
-    return jsonify(status="success", task=task)
-
-
-@app.post("/api/task/get")
-@api_login_required
-def get_coupon_task():
-    user_id = int(session["user_id"])
-    with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        existing = conn.execute(
-            """SELECT id, task_id, short_url, status, coupon_code FROM coupon_task_links
-               WHERE assigned_to=? AND status IN ('assigned','completed') ORDER BY id DESC LIMIT 1""",
-            (user_id,)
-        ).fetchone()
-        if existing:
-            task = dict(existing)
-            if task["status"] != "completed":
-                task.pop("coupon_code", None)
-            return jsonify(status="success", task=task, reused=True)
-        row = conn.execute(
-            """SELECT id, coupon_id, coupon_code, short_url FROM coupon_task_links
-               WHERE status='available' ORDER BY id ASC LIMIT 1"""
-        ).fetchone()
-        if not row:
-            return jsonify(status="error", message="No task available right now. Please try again later."), 404
-        task_id = os.urandom(12).hex()
-        now = datetime.now(timezone.utc).isoformat()
-        conn.execute(
-            """UPDATE coupon_task_links SET status='assigned', assigned_to=?, task_id=?, assigned_at=?
-               WHERE id=? AND status='available'""", (user_id, task_id, now, row["id"])
-        )
-        task = {"id": row["id"], "task_id": task_id, "short_url": row["short_url"], "status": "assigned"}
-    _credit_activity("TASK_ASSIGN", "SUCCESS", f"Task {task_id} assigned to user_id={user_id}.")
-    return jsonify(status="success", task=task)
-
-
-@app.get("/api/admin/task-links")
-@api_login_required
-def admin_task_links():
-    if not session.get("is_admin"):
-        return jsonify(status="error", message="Admin access required."), 403
-    with get_db() as conn:
-        rows = conn.execute(
-            """SELECT t.id, t.task_id, t.coupon_code, t.destination_url, t.short_url,
-                      t.status, t.assigned_at, t.completed_at, t.redeemed_at,
-                      u.username, c.credits
-               FROM coupon_task_links t JOIN coupons c ON c.id=t.coupon_id
-               LEFT JOIN users u ON u.id=t.assigned_to ORDER BY t.id DESC LIMIT 500"""
-        ).fetchall()
-    return jsonify(status="success", links=[dict(r) for r in rows])
-
-
-@app.post("/api/admin/task-approve")
-@api_login_required
-def admin_approve_task():
-    if not session.get("is_admin"):
-        return jsonify(status="error", message="Admin access required."), 403
-    data = request.get_json(silent=True) or {}
-    try:
-        link_id = int(data.get("link_id"))
-    except (TypeError, ValueError):
-        return jsonify(status="error", message="Invalid task."), 400
-    now = datetime.now(timezone.utc).isoformat()
-    with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        task = conn.execute(
-            """SELECT t.id, t.coupon_id, t.coupon_code, t.task_id, t.assigned_to, t.status, u.username
-               FROM coupon_task_links t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.id=?""",
-            (link_id,)
-        ).fetchone()
-        if not task or task["status"] != "assigned" or not task["assigned_to"]:
-            return jsonify(status="error", message="Task is not waiting for approval."), 409
-        conn.execute(
-            "UPDATE coupon_task_links SET status='completed', completed_at=? WHERE id=?",
-            (now, link_id)
-        )
-        conn.execute(
-            "UPDATE coupons SET assigned_to=?, task_id=? WHERE id=?",
-            (task["assigned_to"], task["task_id"], task["coupon_id"])
-        )
-    _credit_activity("TASK_APPROVE", "SUCCESS", f"Approved task {task['task_id']} for {task['username']}; coupon {task['coupon_code']} unlocked.")
-    return jsonify(status="success", message=f"Task approved for {task['username']}. Coupon {task['coupon_code']} is now available to redeem.", coupon=task["coupon_code"])
-
-
-@app.post("/api/credit-link")
-@api_login_required
-def create_credit_link():
-    if not CREDIT_SHARED_SECRET:
-        return jsonify(status="error", message="Credit link is not configured on the server."), 503
-    result = _create_claim_for_user(int(session["user_id"]))
-    if result["status"] != "success":
-        return jsonify(status="error", message=result["error"] or "Credit link generation failed.",
-                       claimId=result["claimId"]), 502
-    return jsonify(status="success", url=result["claimUrl"], claimId=result["claimId"],
-                    message="Claim link created. VPLINK conversion is admin-managed.")
-
-
+    return jsonify(status="success", username=row["username"])
 
 
 @app.get("/api/proxy_guild")
@@ -1316,6 +677,63 @@ def admin_login():
     session["is_admin"] = True
     return jsonify(status="success")
 
+@app.get("/admin")
+def admin_route():
+    if not session.get("logged_in") or not session.get("is_admin"):
+        return render_template("admin_login.html")
+    return render_template("admin.html")
+
+
+@app.get("/api/admin/users")
+@api_login_required
+def admin_users():
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    with get_db() as conn:
+        rows = conn.execute("""
+            SELECT u.id, u.username, u.role, u.created_at,
+                   COALESCE(t.limit_seconds, 7200) AS limit_seconds
+            FROM users u LEFT JOIN user_time_limits t ON t.user_id=u.id
+            ORDER BY u.id DESC
+        """).fetchall()
+    return jsonify(status="success", users=[dict(row) for row in rows])
+
+
+@app.post("/api/admin/time-limit")
+@api_login_required
+def admin_update_time_limit():
+    if not session.get("is_admin"):
+        return jsonify(status="error", message="Admin access required."), 403
+    data = request.get_json(silent=True) or {}
+    try:
+        target_id, hours = int(data.get("user_id")), float(data.get("hours"))
+    except (TypeError, ValueError):
+        return jsonify(status="error", message="Enter a valid user ID and hours."), 400
+    if not 1 <= hours <= 8760:
+        return jsonify(status="error", message="Hours must be between 1 and 8760."), 400
+    mode = str(data.get("mode") or "add").lower()
+    if mode not in {"add", "set"}:
+        return jsonify(status="error", message="Invalid action."), 400
+    seconds, now = int(hours * 3600), datetime.now(timezone.utc).isoformat()
+    with get_db() as conn:
+        target = conn.execute("SELECT id, username, role FROM users WHERE id=?", (target_id,)).fetchone()
+        if not target or target["role"] == "admin":
+            return jsonify(status="error", message="User not found or is an admin."), 404
+        conn.execute("INSERT OR IGNORE INTO user_time_limits (user_id, limit_seconds, updated_at) VALUES (?, 7200, ?)", (target_id, now))
+        if mode == "add":
+            conn.execute("UPDATE user_time_limits SET limit_seconds=limit_seconds+?, updated_at=? WHERE user_id=?", (seconds, now, target_id))
+            conn.execute("UPDATE bot_run_windows SET expires_at=expires_at+? WHERE user_id=?", (seconds, target_id))
+        else:
+            conn.execute("UPDATE user_time_limits SET limit_seconds=?, updated_at=? WHERE user_id=?", (seconds, now, target_id))
+        updated = conn.execute("SELECT limit_seconds FROM user_time_limits WHERE user_id=?", (target_id,)).fetchone()
+    if mode == "add":
+        for key, active in list(user_sessions.items()):
+            if key[0] == target_id:
+                active["expires_at"] = float(active.get("expires_at", time.time())) + seconds
+    return jsonify(status="success", username=target["username"], limit_seconds=int(updated["limit_seconds"]))
+
+
+
 @app.post("/api/admin/files")
 @app.post("/api/admin/action")
 @api_login_required
@@ -1434,12 +852,14 @@ def control_bot():
         if not uid.isdigit():
             return jsonify(status="error", message="UID must contain digits only"), 400
 
-        # A single payment grants a fixed 2-hour window per user/session.
+        # Runtime allowance is configured independently for each user by the admin.
         now = time.time()
-        newly_charged = False
         with get_db() as conn:
-            # Serialize billing decisions across requests/workers before reading the run window.
             conn.execute("BEGIN IMMEDIATE")
+            conn.execute("INSERT OR IGNORE INTO user_time_limits (user_id, limit_seconds, updated_at) VALUES (?, 7200, ?)",
+                         (user_id, datetime.now(timezone.utc).isoformat()))
+            limit_row = conn.execute("SELECT limit_seconds FROM user_time_limits WHERE user_id=?", (user_id,)).fetchone()
+            user_limit_seconds = max(60, int(limit_row["limit_seconds"] or 7200))
             window = conn.execute(
                 "SELECT started_at, expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
                 (user_id, name),
@@ -1456,17 +876,8 @@ def control_bot():
                     (expires_at, user_id, name),
                 )
             else:
-                debit = conn.execute(
-                    "UPDATE users SET credits = credits - 4 WHERE id = ? AND credits >= 4",
-                    (user_id,),
-                )
-                if debit.rowcount != 1:
-                    row = conn.execute("SELECT credits FROM users WHERE id = ?", (user_id,)).fetchone()
-                    balance = int(row["credits"] or 0) if row else 0
-                    return jsonify(status="error", message=f"Not enough credits. 4 credits are required for a new 2-hour run window. Balance: {balance}.", credits=balance), 402
-                newly_charged = True
                 started_at = now
-                expires_at = now + 7200
+                expires_at = now + user_limit_seconds
                 conn.execute(
                     """INSERT INTO bot_run_windows (user_id, session_name, started_at, expires_at, paused_at)
                        VALUES (?, ?, ?, ?, NULL)
@@ -1488,10 +899,6 @@ def control_bot():
         try:
             config_path = private_bot_config(user_id, name, uid, password)
         except OSError as exc:
-            if newly_charged:
-                with get_db() as conn:
-                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
-                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
             return jsonify(status="error", message=f"Could not save private bot config: {exc}"), 500
 
         env = os.environ.copy()
@@ -1513,11 +920,7 @@ def control_bot():
                 env=env,
             )
         except OSError as exc:
-            if newly_charged:
-                with get_db() as conn:
-                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
-                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
-            return jsonify(status="error", message=f"Could not start main.py: {exc}. Credit refunded." if newly_charged else f"Could not start main.py: {exc}. Your existing 2-hour window remains active."), 500
+            return jsonify(status="error", message=f"Could not start main.py: {exc}"), 500
 
         # Do not report a successful Start (or keep a charge) if main.py exits immediately.
         try:
@@ -1530,28 +933,25 @@ def control_bot():
             failed_at = time.time()
             with get_db() as conn:
                 conn.execute("BEGIN IMMEDIATE")
-                if newly_charged:
-                    conn.execute("UPDATE users SET credits = credits + 4 WHERE id = ?", (user_id,))
-                    conn.execute("DELETE FROM bot_run_windows WHERE user_id=? AND session_name=?", (user_id, name))
-                else:
-                    # Preserve the existing paid time, but pause it because no process stayed alive.
-                    conn.execute(
-                        "UPDATE bot_run_windows SET paused_at=? WHERE user_id=? AND session_name=?",
-                        (failed_at, user_id, name),
-                    )
+                conn.execute("UPDATE bot_run_windows SET paused_at=? WHERE user_id=? AND session_name=?",
+                             (failed_at, user_id, name))
             return jsonify(
                 status="error",
-                message=(f"Bot exited during startup (code {exit_code}). 4 credits refunded."
-                         if newly_charged else f"Bot exited during startup (code {exit_code}). Existing credits were not charged; timer paused."),
+                message=f"Bot exited during startup (code {exit_code}). Runtime timer paused.",
                 running=False,
-                credits_refunded=(4 if newly_charged else 0),
             ), 500
 
         user_sessions[session_key] = {"proc": proc, "started_at": started_at, "expires_at": expires_at, "user_id": user_id, "name": name}
         threading.Thread(target=stream_logs, args=(proc, name, user_id), daemon=True).start()
 
-        def stop_after_two_hours(process, session_name, deadline):
+        def stop_after_limit(process, session_name, deadline):
             while process.poll() is None:
+                with get_db() as conn:
+                    active_window = conn.execute("SELECT expires_at, paused_at FROM bot_run_windows WHERE user_id=? AND session_name=?",
+                                                 (user_id, session_name)).fetchone()
+                if not active_window or active_window["paused_at"] is not None:
+                    break
+                deadline = float(active_window["expires_at"])
                 remaining = deadline - time.time()
                 if remaining <= 0:
                     try:
@@ -1568,9 +968,9 @@ def control_bot():
                     break
                 time.sleep(min(remaining, 5))
 
-        threading.Thread(target=stop_after_two_hours, args=(proc, name, expires_at), daemon=True).start()
+        threading.Thread(target=stop_after_limit, args=(proc, name, expires_at), daemon=True).start()
         message = "BOT RESTARTED" if action == "restart" else "BOT STARTED"
-        return jsonify(status="success", message=message, running=True, rem_sec=max(0, int(expires_at - time.time())), expires_at=expires_at, started_at=started_at, credits_spent=(4 if newly_charged else 0), credits_charged=(4 if newly_charged else 0))
+        return jsonify(status="success", message=message, running=True, rem_sec=max(0, int(expires_at - time.time())), expires_at=expires_at, started_at=started_at)
 
     
 @app.get("/api/user/logs")
