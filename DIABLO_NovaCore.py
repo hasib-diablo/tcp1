@@ -1738,20 +1738,26 @@ async def get_social_info_api(kind, username):
             created_text = time.strftime("%d %b %Y", time.localtime(int(created_at)))
         except (TypeError, ValueError, OverflowError, OSError):
             created_text = "N/A"
-        bio = " ".join(str(profile.get("bio") or "Not provided").split())
+        username_ = "@" + str(profile.get("username") or username).lstrip("@")
+        signature = " ".join(str(profile.get("bio") or "Not provided").split())
+        followers = stats.get("followers", 0)
+        following = stats.get("following", 0)
+        likes = stats.get("hearts", 0)
+        videos = stats.get("videos", 0)
+        private_status = "Yes" if profile.get("private") else "No"
         return True, (
-            f"[B][C][00D1FF]🎵 TIKTOK PROFILE\n"
-            f"[B][C][FFFFFF]Username: @{str(profile.get('username') or username).lstrip('@')}\n"
-            f"[B][C][FFFFFF]Nickname: {profile.get('nickname') or 'Unknown'}\n"
-            f"[B][C][FFFFFF]Bio: {bio[:220]}\n"
-            f"[B][C][FFFFFF]Followers: {stats.get('followers', 0):,}\n"
-            f"[B][C][FFFFFF]Following: {stats.get('following', 0):,}\n"
-            f"[B][C][FFFFFF]Likes: {stats.get('hearts', 0):,}\n"
-            f"[B][C][FFFFFF]Videos: {stats.get('videos', 0):,}\n"
-            f"[B][C][FFFFFF]Verified: {'Yes' if profile.get('verified') else 'No'}\n"
-            f"[B][C][FFFFFF]Private: {'Yes' if profile.get('private') else 'No'}\n"
-            f"[B][C][FFFFFF]Region: {profile.get('region') or 'N/A'}\n"
-            f"[B][C][FFFFFF]Created: {created_text}"
+            "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\n"
+            "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\n"
+            "[C][B][00F2EA]╰[FF0050]─[00F2EA]╯[FFFFFF]╚════════════╝\n"
+            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━\n"
+            f"[C][B][FFFFFF]Username   : [00F2EA]{username_}\n"
+            f"[C][B][FFFFFF]Signature  : [00F2EA]{signature[:220]}\n"
+            f"[C][B][FFFFFF]Followers  : [00F2EA]{followers:,}\n"
+            f"[C][B][FFFFFF]Following  : [00F2EA]{following:,}\n"
+            f"[C][B][FFFFFF]Likes      : [00F2EA]{likes:,}\n"
+            f"[C][B][FFFFFF]Videos     : [00F2EA]{videos:,}\n"
+            f"[C][B][FFFFFF]Private    : [FF0050]{private_status}\n"
+            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━"
         )
     if not data.get("success"):
         return False, "YouTube channel not found"
