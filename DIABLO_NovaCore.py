@@ -3289,8 +3289,14 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 ok, result_text, description = result
                                 await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
                                 if ok:
-                                    await asyncio.sleep(1.5)
-                                    await safe_send_message(XX, f"[B][C][FFD700]📝 CHANNEL DESCRIPTION\n[B][C][FFFFFF]{description}", uid, chat_id, key, iv)
+                                    await asyncio.sleep(3)
+                                    description_text = (
+                                        "[B][C][FFD700]╭━━━━━━━━━━━━━━━━━━━━╮\n"
+                                        "[B][C][FFFFFF]      CHANNEL DESCRIPTION\n"
+                                        "[B][C][FFD700]╰━━━━━━━━━━━━━━━━━━━━╯\n"
+                                        f"[B][C][FFFFFF]{description}"
+                                    )
+                                    await safe_send_message(XX, description_text, uid, chat_id, key, iv)
                             else:
                                 ok, result_text = result
                                 await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
