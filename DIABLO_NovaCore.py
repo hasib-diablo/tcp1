@@ -1239,11 +1239,11 @@ async def get_player_info(player_id):
     timeout = aiohttp.ClientTimeout(total=12, connect=5, sock_read=8)
     errors = []
 
-    # Primary endpoint already used by the active DIABLO command.
+    # Primary OB56 player-info API.
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.get(
-                "https://das-ff-info.netlify.app/info",
+                "https://mehedi-info-api-ob56.onrender.com/info",
                 params={"uid": uid},
                 headers={"Accept": "application/json", "User-Agent": "DIABLO-Bot/1.0"},
                 ssl=False
@@ -1319,6 +1319,82 @@ def format_player_info(data):
             data = nested
             continue
         break
+
+    # OB56 API response: {status, fetched_at, player:{...}}.
+    player = data.get("player")
+    if isinstance(player, dict):
+        rank = player.get("rank") if isinstance(player.get("rank"), dict) else {}
+        guild = player.get("guild") if isinstance(player.get("guild"), dict) else {}
+        pet = player.get("pet") if isinstance(player.get("pet"), dict) else {}
+        profile = player.get("profile") if isinstance(player.get("profile"), dict) else {}
+
+        def show(value):
+            return "N/A" if value is None or value == "" else str(value)
+
+        def number(value):
+            try:
+                return f"{int(value):,}"
+            except (TypeError, ValueError, OverflowError):
+                return show(value)
+
+        def date_value(value):
+            try:
+                stamp = int(value)
+                if stamp <= 0:
+                    return "N/A"
+                return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(stamp)) + " UTC"
+            except (TypeError, ValueError, OverflowError, OSError):
+                return "N/A"
+
+        uid_value = number(player.get("uid"))
+        msg1 = (
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            "[B][C][FFFFFF]⚡ DIABLO PLAYER INFO\\n"
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            f"[B][C][FFFFFF]Nickname : [00FF66]{show(player.get('nickname'))}\\n"
+            f"[B][C][FFFFFF]UID      : [00FF66]{uid_value}\\n"
+            f"[B][C][FFFFFF]Region   : [00FF66]{show(player.get('region'))}\\n"
+            f"[B][C][FFFFFF]Level    : [00FF66]{show(player.get('level'))}\\n"
+            f"[B][C][FFFFFF]EXP      : [00FF66]{number(player.get('exp'))}\\n"
+            f"[B][C][FFFFFF]Likes    : [00FF66]{number(player.get('likes'))}\\n"
+            f"[B][C][FFFFFF]Honor    : [00FF66]{show(player.get('honor_score'))}\\n"
+            f"[B][C][FFFFFF]Bio      : [00FF66]{show(player.get('bio'))}"
+        )
+        msg2 = (
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            "[B][C][FFFFFF]🏆 RANK INFORMATION\\n"
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            f"[B][C][FFFFFF]BR Rank   : [00FF66]{show(rank.get('br_rank_name'))}\\n"
+            f"[B][C][FFFFFF]BR Points : [00FF66]{number(rank.get('br_rank_points'))}\\n"
+            f"[B][C][FFFFFF]BR Code   : [00FF66]{show(rank.get('br_rank_code'))}\\n"
+            f"[B][C][FFFFFF]CS Rank   : [00FF66]{show(rank.get('cs_rank_name'))}\\n"
+            f"[B][C][FFFFFF]CS Points : [00FF66]{number(rank.get('cs_rank_points'))}\\n"
+            f"[B][C][FFFFFF]CS Code   : [00FF66]{show(rank.get('cs_rank_code'))}\\n"
+            f"[B][C][FFFFFF]Created   : [00FF66]{date_value(player.get('created_at'))}\\n"
+            f"[B][C][FFFFFF]Last Login: [00FF66]{date_value(player.get('last_login_at'))}"
+        )
+        msg3 = (
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            "[B][C][FFFFFF]🛡️ GUILD INFORMATION\\n"
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            f"[B][C][FFFFFF]Guild Name : [00FF66]{show(guild.get('name'))}\\n"
+            f"[B][C][FFFFFF]Guild ID   : [00FF66]{show(guild.get('id'))}\\n"
+            f"[B][C][FFFFFF]Leader UID : [00FF66]{show(guild.get('leader_uid'))}\\n"
+            f"[B][C][FFFFFF]Guild Level: [00FF66]{show(guild.get('level'))}\\n"
+            f"[B][C][FFFFFF]Members    : [00FF66]{show(guild.get('members'))}/{show(guild.get('capacity'))}"
+        )
+        msg4 = (
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            "[B][C][FFFFFF]🐾 PET & PROFILE\\n"
+            "[B][C][FF0000]━━━━━━━━━━━━━━━━━━\\n"
+            f"[B][C][FFFFFF]Pet Name : [00FF66]{show(pet.get('name'))}\\n"
+            f"[B][C][FFFFFF]Pet Level: [00FF66]{show(pet.get('level'))}\\n"
+            f"[B][C][FFFFFF]Pet EXP  : [00FF66]{number(pet.get('exp'))}\\n"
+            f"[B][C][FFFFFF]Character: [00FF66]{show(profile.get('character_id'))}\\n"
+            f"[B][C][FFFFFF]Equipped Items : [00FF66]{len(profile.get('equipped_items') or [])}\\n"
+            f"[B][C][FFFFFF]Equipped Skills: [00FF66]{len(profile.get('equipped_skills') or [])}"
+        )
+        return [msg1, msg2, msg3, msg4]
 
     # Support the detailed legacy player-info API response format.
     if any(k in data for k in ("AccountInfo", "GuildInfo", "socialinfo")):
