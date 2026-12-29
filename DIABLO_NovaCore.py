@@ -1602,7 +1602,7 @@ async def get_joke_api(language="en"):
     # a wrapper-specific response format and could break the command.
     ok, data = await _diablo_api_json(
         "https://v2.jokeapi.dev/joke/Any",
-        {"blacklistFlags": "nsfw,racist,sexist,explicit", "safe-mode": ""}
+        {"blacklistFlags": "nsfw,racist,sexist,explicit"}
     )
     if not ok:
         return False, f"Joke service is temporarily unavailable ({data})."
