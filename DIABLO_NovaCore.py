@@ -1686,7 +1686,7 @@ async def get_social_info_api(kind, username):
     if kind == "ig":
         url = "https://kallu-insta-info-api.vercel.app/api/insta/" + urllib.parse.quote(username, safe="")
     elif kind == "tt":
-        url = "https://tiktok-api-mafia-ayan.vercel.app/tkinfo"
+        url = "https://diablo-tiktok-info-api.vercel.app/tkinfo"
     else:
         url = "https://diablo-yt-info.vercel.app/yt-info/yt"
     params = {"username": username} if kind == "tt" else ({"channel": username.lstrip("@")} if kind == "yt" else None)
@@ -1708,16 +1708,29 @@ async def get_social_info_api(kind, username):
             f"[B][C][FFFFFF]Verified: {data.get('is_verified', 'N/A')}"
         )
     if kind == "tt":
-        if data.get("status") is not True:
+        profile = data.get("data") if isinstance(data.get("data"), dict) else {}
+        if data.get("status") != "success" or not profile:
             return False, "TikTok user not found"
+        stats = profile.get("stats") if isinstance(profile.get("stats"), dict) else {}
+        created_at = profile.get("created_at")
+        try:
+            created_text = time.strftime("%d %b %Y", time.localtime(int(created_at)))
+        except (TypeError, ValueError, OverflowError, OSError):
+            created_text = "N/A"
+        bio = " ".join(str(profile.get("bio") or "Not provided").split())
         return True, (
-            f"[B][C][00D1FF]🎵 TIKTOK INFO\n"
-            f"[B][C][FFFFFF]Name: {data.get('name', 'Unknown')}\n"
-            f"[B][C][FFFFFF]Username: {data.get('username', username)}\n"
-            f"[B][C][FFFFFF]Followers: {data.get('followers', 0)}\n"
-            f"[B][C][FFFFFF]Following: {data.get('following', 0)}\n"
-            f"[B][C][FFFFFF]Likes: {data.get('hearts', 0)}\n"
-            f"[B][C][FFFFFF]Videos: {data.get('videos', 0)}"
+            f"[B][C][00D1FF]🎵 TIKTOK PROFILE\n"
+            f"[B][C][FFFFFF]Username: @{str(profile.get('username') or username).lstrip('@')}\n"
+            f"[B][C][FFFFFF]Nickname: {profile.get('nickname') or 'Unknown'}\n"
+            f"[B][C][FFFFFF]Bio: {bio[:220]}\n"
+            f"[B][C][FFFFFF]Followers: {stats.get('followers', 0):,}\n"
+            f"[B][C][FFFFFF]Following: {stats.get('following', 0):,}\n"
+            f"[B][C][FFFFFF]Likes: {stats.get('hearts', 0):,}\n"
+            f"[B][C][FFFFFF]Videos: {stats.get('videos', 0):,}\n"
+            f"[B][C][FFFFFF]Verified: {'Yes' if profile.get('verified') else 'No'}\n"
+            f"[B][C][FFFFFF]Private: {'Yes' if profile.get('private') else 'No'}\n"
+            f"[B][C][FFFFFF]Region: {profile.get('region') or 'N/A'}\n"
+            f"[B][C][FFFFFF]Created: {created_text}"
         )
     if not data.get("success"):
         return False, "YouTube channel not found"
@@ -2499,7 +2512,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
 [FFFFFF]/praisa <name>    [FFFFFF]Praise message
 [FFFFFF]/later <name>     [FFFFFF]Later message
 [FFFFFF]/sadlater <name>  [FFFFFF]Sad farewell message
-[FFFFFF]/luck <name>      [FFFFFF]Fortune-style message
+[FFFFFF]/luck              [FFFFFF]Get a random Free Fire luck result
 [FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]━[FFFFFF]""",
                         """[b][c][FFFFFF]🎮  D I A B L O  S H A R E  T O O L S
 [FFFFFF]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -3064,10 +3077,32 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     P = await SEndMsG(XX, f"[B][C][FFFFFF]🌤️ WEATHER 🌤️\n\n📍 City: {city}\n🌡️ Temperature: {random.randint(20, 40)}°C\n☁️ WEATHER: {random.choice(['☀️ Sunny', '🌤️ Partly cloudy', '🌧️ Rain'])}", uid, chat_id, key, iv)
                     await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
 
-                elif inPuTMsG.strip().startswith('/luck '):
-                    name = inPuTMsG.strip()[6:].strip().title()
-                    P = await SEndMsG(XX, f"[B][C][FFFFFF]🔮 FORTUNE 🔮\n\n👤 Name: {name}\n\n{random.choice([f'🌟 {name} great success is coming your way!', f'💰 {name} prosperity is coming your way!'])}", uid, chat_id, key, iv)
-                    await SEndPacKeT(whisper_writer, online_writer, 'ChaT', P)
+                elif inPuTMsG.strip().lower() == '/luck':
+                    try:
+                        ok, luck_data = await _diablo_api_json("https://diablo-luck-api.vercel.app/luck")
+                        if not ok or not isinstance(luck_data, dict) or luck_data.get("status") is not True:
+                            await safe_send_message(XX, "[B][C][FF0000]Luck service is temporarily unavailable. Try again later.", uid, chat_id, key, iv)
+                        else:
+                            luck_text = " ".join(str(luck_data.get("luck") or "").split())
+                            rarity = " ".join(str(luck_data.get("rarity") or "").split())
+                            luck_time = str(luck_data.get("time") or "").strip()
+                            if not luck_text or not rarity:
+                                raise ValueError("Incomplete luck response")
+                            try:
+                                from datetime import datetime
+                                time_text = datetime.fromisoformat(luck_time).strftime("%d %b %Y • %H:%M") if luck_time else "N/A"
+                            except (TypeError, ValueError):
+                                time_text = "N/A"
+                            response_text = (
+                                "[B][C][FFD700]🍀 DIABLO LUCK\n"
+                                f"[B][C][FFFFFF]Luck: {luck_text}\n"
+                                f"[B][C][FFFFFF]Rarity: {rarity}\n"
+                                f"[B][C][FFFFFF]Time: {time_text}"
+                            )
+                            await safe_send_message(XX, response_text, uid, chat_id, key, iv)
+                    except Exception as luck_error:
+                        print(f"[LUCK] API error: {luck_error}")
+                        await safe_send_message(XX, "[B][C][FF0000]Luck service error. Please try again.", uid, chat_id, key, iv)
 
                 elif inPuTMsG.strip().startswith('/info'):
                     parts = inPuTMsG.strip().split()
