@@ -1880,55 +1880,68 @@ def _social_value(source, aliases):
 
 async def get_social_info_api(kind, username):
     import urllib.parse
+    clean_username = username.strip().lstrip("@")
     if kind == "ig":
-        url = "https://kallu-insta-info-api.vercel.app/api/insta/" + urllib.parse.quote(username, safe="")
+        url = "https://kallu-insta-info-api.vercel.app/api/insta/" + urllib.parse.quote(clean_username, safe="")
         params = None
     elif kind == "tt":
         url = "https://diablo-tiktok-info-api.vercel.app/tkinfo"
-        params = {"username": username.lstrip("@")}
+        params = {"username": clean_username}
     else:
         url = "https://diablo-yt-info.vercel.app/yt-info/yt"
-        params = {"channel": username.lstrip("@")}
+        params = {"channel": clean_username}
+
     ok, data = await _diablo_api_json(url, params)
     if not ok:
         return False, data
     if not isinstance(data, dict):
         return False, "Invalid response received from social information API"
 
+    def display(value):
+        if value in (None, "", "None", "null"):
+            return "N/A"
+        try:
+            return f"{int(str(value).replace(',', '').replace('.', '')):,}"
+        except (TypeError, ValueError):
+            return str(value)
+
     if kind == "ig":
-        followers = _social_value(data, ("followers_count", "follower_count", "followers", "edge_followed_by_count"))
-        following = _social_value(data, ("following_count", "followings_count", "following", "edge_follow_count"))
-        posts = _social_value(data, ("media_count", "posts_count", "video_count", "posts"))
-        full_name = _social_value(data, ("full_name", "fullname", "name")) or "Unknown"
-        private = _social_value(data, ("is_private", "private"))
-        verified = _social_value(data, ("is_verified", "verified"))
+        profile = data.get("data") if isinstance(data.get("data"), dict) else data
+        followers = _social_value(profile, ("followers_count", "follower_count", "followers", "edge_followed_by_count"))
+        following = _social_value(profile, ("following_count", "followings_count", "following", "edge_follow_count"))
+        posts = _social_value(profile, ("media_count", "posts_count", "video_count", "posts"))
+        full_name = _social_value(profile, ("full_name", "fullname", "name")) or "Unknown"
+        private = _social_value(profile, ("is_private", "private"))
+        verified = _social_value(profile, ("is_verified", "verified"))
+        private_text = "Yes" if private is True or str(private).lower() in ("true", "1", "yes") else ("No" if private is False or str(private).lower() in ("false", "0", "no") else "N/A")
+        verified_text = "Yes" if verified is True or str(verified).lower() in ("true", "1", "yes") else ("No" if verified is False or str(verified).lower() in ("false", "0", "no") else "N/A")
         return True, (
-            f"[B][C][E84393]📸 INSTAGRAM INFO\n"
-            f"[B][C][FFFFFF]Name: {full_name}\n"
-            f"[B][C][FFFFFF]Username: @{username.lstrip('@')}\n"
-            f"[B][C][FFFFFF]Followers: {followers if followers is not None else 'N/A'}\n"
-            f"[B][C][FFFFFF]Following: {following if following is not None else 'N/A'}\n"
-            f"[B][C][FFFFFF]Posts: {posts if posts is not None else 'N/A'}\n"
-            f"[B][C][FFFFFF]Private: {private if private is not None else 'N/A'}\n"
-            f"[B][C][FFFFFF]Verified: {verified if verified is not None else 'N/A'}"
+            "[B][C][E84393]╭[FFFFFF]─[E84393]╮[FFFFFF]╔════════════╗\n"
+            "[C][B][FFFFFF]│[E84393]◎[FFFFFF]│[FFFFFF]║[E84393]INSTAGRAM INFO[FFFFFF]║\n"
+            "[C][B][E84393]╰[FFFFFF]─[E84393]╯[FFFFFF]╚════════════╝\n"
+            "[C][B][E84393]━━━━━━━━━━━━━━━━━━\n"
+            f"[C][B][FFFFFF]Name       : [E84393]{full_name}\n"
+            f"[C][B][FFFFFF]Username   : [E84393]@{clean_username}\n"
+            f"[C][B][FFFFFF]Followers  : [E84393]{display(followers)}\n"
+            f"[C][B][FFFFFF]Following  : [E84393]{display(following)}\n"
+            f"[C][B][FFFFFF]Posts      : [E84393]{display(posts)}\n"
+            f"[C][B][FFFFFF]Private    : [E84393]{private_text}\n"
+            f"[C][B][FFFFFF]Verified   : [E84393]{verified_text}\n"
+            "[C][B][E84393]━━━━━━━━━━━━━━━━━━"
         )
 
     if kind == "tt":
         profile = data.get("data") if isinstance(data.get("data"), dict) else data
         stats = profile.get("stats") if isinstance(profile.get("stats"), dict) else {}
-        followers = _social_value({"stats": stats, **profile}, ("follower_count", "followers", "follower"))
-        following = _social_value({"stats": stats, **profile}, ("following_count", "following"))
-        likes = _social_value({"stats": stats, **profile}, ("heart_count", "hearts", "likes", "heart"))
-        videos = _social_value({"stats": stats, **profile}, ("video_count", "videos", "aweme_count"))
+        combined = {"stats": stats, **profile}
+        followers = _social_value(combined, ("follower_count", "followers", "follower"))
+        following = _social_value(combined, ("following_count", "following"))
+        likes = _social_value(combined, ("heart_count", "hearts", "likes", "heart"))
+        videos = _social_value(combined, ("video_count", "videos", "aweme_count"))
         bio = _social_value(profile, ("signature", "bio", "description")) or "Not provided"
-        username_ = "@" + str(_social_value(profile, ("unique_id", "username", "uniqueid")) or username).lstrip("@")
+        username_ = "@" + str(_social_value(profile, ("unique_id", "username", "uniqueid")) or clean_username).lstrip("@")
         private = _social_value(profile, ("private_account", "private", "is_private"))
         private_status = "Yes" if private is True or str(private).lower() in ("true", "1", "yes") else ("No" if private is False or str(private).lower() in ("false", "0", "no") else "N/A")
-        def display(value):
-            try:
-                return f"{int(value):,}"
-            except (TypeError, ValueError):
-                return str(value) if value is not None else "N/A"
         return True, (
             "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\n"
             "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\n"
@@ -1946,19 +1959,12 @@ async def get_social_info_api(kind, username):
 
     success = data.get("success") is True or str(data.get("status", "")).lower() in ("success", "ok")
     channel_id = _social_value(data, ("channel_id", "channelid", "id", "external_id"))
-    channel_name = _social_value(data, ("channel_name", "channelname", "title", "name")) or username
+    channel_name = _social_value(data, ("channel_name", "channelname", "title", "name")) or clean_username
     subscribers = _social_value(data, ("subscriber_count", "subscribers_count", "subscribers", "subscriber", "sub_count"))
     total_views = _social_value(data, ("view_count", "views_count", "total_views", "totalviews", "views"))
     description = _social_value(data, ("description", "channel_description", "about")) or "Description not provided by the channel."
     if not success and not channel_id:
         return False, str(data.get("error") or data.get("message") or "YouTube channel not found")
-    def display_count(value):
-        if value is None:
-            return "N/A"
-        try:
-            return f"{int(str(value).replace(',', '').replace('.', '')):,}"
-        except (TypeError, ValueError):
-            return str(value)
     result_text = (
         "[B][C][FF0033]╭[FFFFFF]─[FF0033]╮[FFFFFF]╔════════════╗\n"
         "[C][B][FFFFFF]│[FF0033]▶[FFFFFF]│[FFFFFF]║[FF0033]YOUTUBE INFO[FFFFFF]║\n"
@@ -1966,8 +1972,8 @@ async def get_social_info_api(kind, username):
         "[C][B][FF0033]━━━━━━━━━━━━━━━━━━\n"
         f"[C][B][FFFFFF]Channel     : [FF0033]{channel_name}\n"
         f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id or 'N/A'}\n"
-        f"[C][B][FFFFFF]Subscribers : [FF0033]{display_count(subscribers)}\n"
-        f"[C][B][FFFFFF]Total Views : [FF0033]{display_count(total_views)}\n"
+        f"[C][B][FFFFFF]Subscribers : [FF0033]{display(subscribers)}\n"
+        f"[C][B][FFFFFF]Total Views : [FF0033]{display(total_views)}\n"
         "[C][B][FF0033]━━━━━━━━━━━━━━━━━━"
     )
     return True, result_text, str(description).strip()
