@@ -1903,13 +1903,13 @@ async def get_social_info_api(kind, username):
         private = _social_value(data, ("is_private", "private"))
         verified = _social_value(data, ("is_verified", "verified"))
         return True, (
-            f"[B][C][E84393]📸 INSTAGRAM INFO\\n"
-            f"[B][C][FFFFFF]Name: {full_name}\\n"
-            f"[B][C][FFFFFF]Username: @{username.lstrip('@')}\\n"
-            f"[B][C][FFFFFF]Followers: {followers if followers is not None else 'N/A'}\\n"
-            f"[B][C][FFFFFF]Following: {following if following is not None else 'N/A'}\\n"
-            f"[B][C][FFFFFF]Posts: {posts if posts is not None else 'N/A'}\\n"
-            f"[B][C][FFFFFF]Private: {private if private is not None else 'N/A'}\\n"
+            f"[B][C][E84393]📸 INSTAGRAM INFO\n"
+            f"[B][C][FFFFFF]Name: {full_name}\n"
+            f"[B][C][FFFFFF]Username: @{username.lstrip('@')}\n"
+            f"[B][C][FFFFFF]Followers: {followers if followers is not None else 'N/A'}\n"
+            f"[B][C][FFFFFF]Following: {following if following is not None else 'N/A'}\n"
+            f"[B][C][FFFFFF]Posts: {posts if posts is not None else 'N/A'}\n"
+            f"[B][C][FFFFFF]Private: {private if private is not None else 'N/A'}\n"
             f"[B][C][FFFFFF]Verified: {verified if verified is not None else 'N/A'}"
         )
 
@@ -1930,17 +1930,17 @@ async def get_social_info_api(kind, username):
             except (TypeError, ValueError):
                 return str(value) if value is not None else "N/A"
         return True, (
-            "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\\n"
-            "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\\n"
-            "[C][B][00F2EA]╰[FF0050]─[00F2EA]╯[FFFFFF]╚════════════╝\\n"
-            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━\\n"
-            f"[C][B][FFFFFF]Username   : [00F2EA]{username_}\\n"
-            f"[C][B][FFFFFF]Signature  : [00F2EA]{' '.join(str(bio).split())[:220]}\\n"
-            f"[C][B][FFFFFF]Followers  : [00F2EA]{display(followers)}\\n"
-            f"[C][B][FFFFFF]Following  : [00F2EA]{display(following)}\\n"
-            f"[C][B][FFFFFF]Likes      : [00F2EA]{display(likes)}\\n"
-            f"[C][B][FFFFFF]Videos     : [00F2EA]{display(videos)}\\n"
-            f"[C][B][FFFFFF]Private    : [FF0050]{private_status}\\n"
+            "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\n"
+            "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\n"
+            "[C][B][00F2EA]╰[FF0050]─[00F2EA]╯[FFFFFF]╚════════════╝\n"
+            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━\n"
+            f"[C][B][FFFFFF]Username   : [00F2EA]{username_}\n"
+            f"[C][B][FFFFFF]Signature  : [00F2EA]{' '.join(str(bio).split())[:220]}\n"
+            f"[C][B][FFFFFF]Followers  : [00F2EA]{display(followers)}\n"
+            f"[C][B][FFFFFF]Following  : [00F2EA]{display(following)}\n"
+            f"[C][B][FFFFFF]Likes      : [00F2EA]{display(likes)}\n"
+            f"[C][B][FFFFFF]Videos     : [00F2EA]{display(videos)}\n"
+            f"[C][B][FFFFFF]Private    : [FF0050]{private_status}\n"
             "[C][B][FF0050]━━━━━━━━━━━━━━━━━━"
         )
 
@@ -1960,14 +1960,14 @@ async def get_social_info_api(kind, username):
         except (TypeError, ValueError):
             return str(value)
     result_text = (
-        "[B][C][FF0033]╭[FFFFFF]─[FF0033]╮[FFFFFF]╔════════════╗\\n"
-        "[C][B][FFFFFF]│[FF0033]▶[FFFFFF]│[FFFFFF]║[FF0033]YOUTUBE INFO[FFFFFF]║\\n"
-        "[C][B][FF0033]╰[FFFFFF]─[FF0033]╯[FFFFFF]╚════════════╝\\n"
-        "[C][B][FF0033]━━━━━━━━━━━━━━━━━━\\n"
-        f"[C][B][FFFFFF]Channel     : [FF0033]{channel_name}\\n"
-        f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id or 'N/A'}\\n"
-        f"[C][B][FFFFFF]Subscribers : [FF0033]{display_count(subscribers)}\\n"
-        f"[C][B][FFFFFF]Total Views : [FF0033]{display_count(total_views)}\\n"
+        "[B][C][FF0033]╭[FFFFFF]─[FF0033]╮[FFFFFF]╔════════════╗\n"
+        "[C][B][FFFFFF]│[FF0033]▶[FFFFFF]│[FFFFFF]║[FF0033]YOUTUBE INFO[FFFFFF]║\n"
+        "[C][B][FF0033]╰[FFFFFF]─[FF0033]╯[FFFFFF]╚════════════╝\n"
+        "[C][B][FF0033]━━━━━━━━━━━━━━━━━━\n"
+        f"[C][B][FFFFFF]Channel     : [FF0033]{channel_name}\n"
+        f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id or 'N/A'}\n"
+        f"[C][B][FFFFFF]Subscribers : [FF0033]{display_count(subscribers)}\n"
+        f"[C][B][FFFFFF]Total Views : [FF0033]{display_count(total_views)}\n"
         "[C][B][FF0033]━━━━━━━━━━━━━━━━━━"
     )
     return True, result_text, str(description).strip()
