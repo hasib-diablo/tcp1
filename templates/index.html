@@ -93,7 +93,7 @@
             header h1 { font-size: 16px !important; }
             header > div:last-child { padding: 7px 9px !important; font-size: 9px !important; }
             main { padding: 10px !important; }
-            #page-control, #page-accounts, #page-friends, #page-clan, #page-credit { width: 100%; min-width: 0; }
+            #page-control, #page-accounts, #page-friends, #page-clan, { width: 100%; min-width: 0; }
             .card-bg { padding: 12px !important; margin-bottom: 10px; }
             .grid { grid-template-columns: minmax(0, 1fr) !important; }
             .grid.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -258,10 +258,6 @@
                 <div class="icon-box status-icon text-xl">🤖</div>
             </div>
 
-            <div class="card-bg p-4 flex justify-between items-center">
-                <div><p class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">Credit Balance</p><h3 class="text-2xl font-bold text-purple-100"><span id="credit-balance">0</span> <span class="text-xs text-purple-300">CREDITS</span></h3></div>
-                <button onclick="refreshCreditBalance()" class="btn-op btn-util" style="width:auto;padding:8px 12px">↻ Refresh</button>
-            </div>
             <div class="card-bg p-4 flex justify-between items-center group">
                 <div>
                     <p class="text-[10px] text-purple-300 font-bold uppercase tracking-widest">Uptime</p>
@@ -286,25 +282,6 @@
                     <button onclick="msg('AUTO SCROLL ENABLED')" class="btn-op btn-util">↕ Scroll</button>
                 </div>
                 <div id="logs" class="console-box">Console Initialized...</div>
-            </div>
-        </div>
-
-        <div id="page-credit" class="hidden space-y-4">
-            <div class="card-bg p-6 border-t-2 border-violet-500">
-                <h4 class="text-purple-300 font-bold text-xs uppercase tracking-widest mb-2">🔗 VPLINK TASK</h4>
-                    <p class="text-xs text-gray-400 mb-2">Get one task link. After completing it, wait for admin approval to unlock your coupon.</p>
-                    <button id="get-task-btn" onclick="getCouponTask()" class="btn-op bg-purple-700 text-white hover:bg-purple-600">GET TASK LINK</button>
-                    <p id="task-status" class="text-xs text-purple-200/70 mt-2"></p>
-                    <a id="task-link" class="hidden text-cyan-300 underline text-sm break-all" target="_blank" rel="noopener">Open task link</a>
-                    <p id="task-coupon" class="text-sm text-green-300 mt-2"></p>
-                </div>
-                <div class="mt-5 pt-4 border-t border-purple-500/20">
-                    <h4 class="text-purple-300 font-bold text-xs uppercase tracking-widest mb-2">🎟️ Redeem Coupon</h4>
-                    <input id="coupon-redeem-code" type="text" maxlength="100" placeholder="Enter coupon code" class="w-full p-3 rounded-xl mb-2 outline-none border border-purple-500/30 bg-black/40 text-white uppercase">
-                    <button onclick="redeemCoupon()" class="btn-op bg-fuchsia-700 text-white hover:bg-fuchsia-600">REDEEM COUPON</button>
-                    <p id="coupon-redeem-status" class="text-xs text-purple-200/70 mt-2" aria-live="polite"></p>
-                </div>
-                <p class="text-[11px] text-gray-500 mt-3">Complete your assigned VPlink task, then wait for admin approval before redeeming the unlocked coupon.</p>
             </div>
         </div>
 
@@ -402,7 +379,7 @@
         }
 
         function showPage(p) {
-            ['control', 'accounts', 'friends', 'clan', 'credit'].forEach(pg => {
+            ['control', 'accounts', 'friends', 'clan'].forEach(pg => {
                 const page = document.getElementById('page-'+pg);
                 if(page) page.classList.add('hidden');
                 const menu = document.getElementById('m-'+pg);
@@ -412,98 +389,9 @@
             if(activePage) activePage.classList.remove('hidden');
             const activeMenu = document.getElementById('m-'+p);
             if(activeMenu) activeMenu.classList.add('active-tab');
-            const pageNames = {control:'⚡ CONTROL CENTER', accounts:'👥 ACCOUNTS', friends:'👤 FRIENDS', clan:'🛡️ CLAN SEARCH', credit:'🎁 GET CREDIT'};
+            const pageNames = {control:'⚡ CONTROL CENTER', accounts:'👥 ACCOUNTS', friends:'👤 FRIENDS', clan:'🛡️ CLAN SEARCH'};
             document.getElementById('page-title').innerText = pageNames[p] || p.toUpperCase();
             if(window.innerWidth < 1024) toggleMenu();
-        }
-
-        async function loadCouponTask() {
-            const status = document.getElementById('task-status');
-            const link = document.getElementById('task-link');
-            const coupon = document.getElementById('task-coupon');
-            if (!status || !link || !coupon) return;
-            try {
-                const res = await fetch('/api/task/current', {cache:'no-store'});
-                const d = await res.json();
-                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'Task status unavailable');
-                if (!d.task) { status.textContent = 'No active task. Tap GET TASK LINK to start.'; link.classList.add('hidden'); coupon.textContent=''; return; }
-                link.href = d.task.short_url; link.textContent = 'OPEN YOUR VPLINK TASK'; link.classList.remove('hidden');
-                if (d.task.status === 'completed') {
-                    status.textContent = 'Task approved. Your coupon is ready.';
-                    coupon.textContent = 'Coupon: ' + d.task.coupon_code + ' (' + d.task.credits + ' credits)';
-                    document.getElementById('coupon-redeem-code').value = d.task.coupon_code || '';
-                } else {
-                    status.textContent = 'Task assigned. Complete the link and wait for admin approval.';
-                    coupon.textContent = '';
-                }
-            } catch(e) { status.textContent = e.message; }
-        }
-        async function getCouponTask() {
-            const btn = document.getElementById('get-task-btn');
-            const status = document.getElementById('task-status');
-            if (!btn || !status) return;
-            btn.disabled = true; status.textContent = 'Assigning an available task…';
-            try {
-                const res = await fetch('/api/task/get', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
-                const d = await res.json();
-                if (!res.ok || d.status !== 'success') throw new Error(d.message || 'No task available');
-                await loadCouponTask();
-                if (d.task && d.task.short_url) window.open(d.task.short_url, '_blank', 'noopener');
-            } catch(e) { status.textContent = e.message; }
-            finally { btn.disabled = false; }
-        }
-
-        async function redeemCoupon() {
-            const input = document.getElementById('coupon-redeem-code');
-            const status = document.getElementById('coupon-redeem-status');
-            if (!input || !status) return;
-            const code = input.value.trim().toUpperCase();
-            if (!code) { status.textContent = 'Enter a coupon code first.'; return; }
-            status.textContent = 'Checking coupon…';
-            try {
-                const res = await fetch('/api/coupon/redeem', {
-                    method: 'POST',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({code})
-                });
-                const data = await res.json();
-                if (!res.ok || data.status !== 'success') throw new Error(data.message || 'Coupon redemption failed.');
-                status.textContent = data.message + ' New balance: ' + data.credits + ' credits.';
-                input.value = '';
-                await refreshCreditBalance();
-            } catch (e) {
-                status.textContent = e.message || 'Coupon redemption failed.';
-            }
-        }
-
-        async function refreshCreditBalance() {
-            try {
-                const response = await fetch("/api/me", {cache: "no-store"});
-                const data = await response.json();
-                if (!response.ok || data.status !== "success") throw new Error(data.message || "Could not load credit balance.");
-                const balance = Number(data.credits || 0).toLocaleString();
-                const balanceTop = document.getElementById("credit-balance");
-                const balancePage = document.getElementById("credit-balance-page");
-                if (balanceTop) balanceTop.textContent = balance;
-                if (balancePage) balancePage.textContent = balance;
-            } catch (error) { msg(error.message || "Credit balance unavailable."); }
-        }
-
-        async function getCreditLink() {
-            const button = document.getElementById("get-credit-btn");
-            const status = document.getElementById("credit-status");
-            button.disabled = true;
-            status.textContent = "Generating a new unique ID…";
-            try {
-                const response = await fetch("/api/credit-link", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
-                const data = await response.json();
-                if (!response.ok || data.status !== "success" || !data.url) throw new Error(data.message || "Could not generate ID.");
-                status.textContent = "New ID created. Opening your claim page…";
-                window.location.assign(data.url);
-            } catch (error) {
-                status.textContent = error.message || "Credit service unavailable.";
-                button.disabled = false;
-            }
         }
 
         function tabFriend(type) {
@@ -622,7 +510,6 @@ async function control(action) {
             // A failed action must not erase an already purchased run window.
             await pollControlStatus();
         }
-        refreshCreditBalance();
     } catch (e) {
         msg("CONNECTION FAILED");
     }
@@ -975,13 +862,10 @@ async function addFriend() {
             document.getElementById('name').value = localStorage.getItem('bot_name') || "";
             document.getElementById('uid').value = localStorage.getItem('bot_uid') || "";
             document.getElementById('pw').value = localStorage.getItem('bot_pw') || "";
-            refreshCreditBalance();
             loadDashboardLogs();
             setInterval(loadDashboardLogs, 4000);
-            loadCouponTask();
             pollControlStatus();
             setInterval(pollControlStatus, 5000);
-            setInterval(loadCouponTask, 8000);
         };
 
 
