@@ -90,7 +90,7 @@
         @media (min-width: 641px) and (max-width: 1024px) {
             .main-container { width: 100%; }
             .file-sidebar { width: 240px; min-width: 210px; }
-            #main-ui > section { max-height: 44vh !important; }
+            #main-ui > section { max-height: none !important; }
         }
 
     
@@ -126,7 +126,7 @@
         }
 
 \n
-        /* DIABLO Glory master-control redesign */
+        /* DIABLO TCP master-control redesign */
         :root{--ink:#0b0b0b;--panel:#171716;--panel2:#20201d;--line:rgba(220,205,170,.17);--gold:#e5c887;--muted:#aaa69a}
         html{scroll-behavior:smooth}
         body{height:100dvh;min-height:100dvh;overflow:hidden!important;background:radial-gradient(ellipse at 12% 0%,#251113 0%,transparent 35%),radial-gradient(ellipse at 100% 0%,#171323 0%,transparent 34%),#0b0b0a;color:#f3f0e8;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
@@ -138,7 +138,7 @@
         #main-ui.main-container{width:min(100% - 34px,1260px);margin:0 auto;padding:26px 0 70px;display:block!important;overflow-y:auto;overflow-x:hidden;min-height:0}
         #main-ui>div:first-child{display:flex;align-items:end!important;justify-content:space-between;gap:16px;margin:8px 2px 14px}
         #main-ui>div:first-child h2{font-size:25px!important;font-weight:850;color:#f4f1e9!important;letter-spacing:-.04em;text-transform:none!important}
-        #main-ui>div:first-child h2:before{content:"DIABLO GLORY · ADMINISTRATION";display:block;font-size:9px;letter-spacing:.22em;color:#c6b58e;margin-bottom:7px}
+        #main-ui>div:first-child h2:before{content:"DIABLO TCP · ADMINISTRATION";display:block;font-size:9px;letter-spacing:.22em;color:#c6b58e;margin-bottom:7px}
         #file-explorer-toggle{background:#ded8ca!important;color:#171512!important;box-shadow:none!important;border:1px solid #b6aa95}
         #admin-search{width:min(280px,100%);background:#10100f;border:1px solid #514b40;border-radius:12px;padding:11px 14px;color:#fff;font-size:12px;outline:none}
         .admin-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
@@ -227,14 +227,14 @@
     <header class="glass flex justify-between items-center">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl border border-stone-500 bg-black grid place-items-center text-amber-200 font-black">D</div>
-            <div><h1 class="font-bold">ADMIN PANEL</h1><p id="user-count" class="text-[9px] uppercase">DIABLO GLORY · MASTER CONTROL · Sessions: 0</p></div>
+            <div><h1 class="font-bold">ADMIN PANEL</h1><p id="user-count" class="text-[9px] uppercase">DIABLO TCP · MASTER CONTROL · Sessions: 0</p></div>
         </div>
         <div class="flex gap-2"><button onclick="sendBroadcast()" class="px-4 py-2 text-xs font-bold">📢 Broadcast</button><button onclick="adminExit()" class="px-4 py-2 text-xs font-bold">↪ Exit</button></div>
     </header>
 
     <div id="main-ui" class="main-container flex-col">
         <div>
-            <div><h2 class="text-purple-300 text-sm font-bold tracking-widest uppercase">Welcome to your control room</h2><p class="text-xs text-stone-400 mt-1">Manage users, credits, coupons, activity and project files from one place.</p></div>
+            <div><h2 class="text-purple-300 text-sm font-bold tracking-widest uppercase">Welcome to your control room</h2><p class="text-xs text-stone-400 mt-1">Manage users, runtime credits, coupons, activity and project files from one place.</p></div>
             <div class="admin-toolbar"><input id="admin-search" type="search" placeholder="Search users, coupons, history..." oninput="filterAdminTables(this.value)"><button onclick="refreshAdminData()" class="px-4 py-3 rounded-xl bg-stone-200 text-stone-900 text-xs font-bold">⟳ Refresh data</button><button id="file-explorer-toggle" onclick="toggleFileExplorer()" class="px-4 py-3 rounded-xl text-xs font-bold">📁 File explorer</button></div>
         </div>
         <nav class="admin-nav">
@@ -538,7 +538,7 @@
                 logSelect.innerHTML = opts;
                 if (previousLogUser && d.users.some(u => String(u.id) === previousLogUser)) logSelect.value = previousLogUser;
                 document.getElementById('credit-users-table').innerHTML = d.users.map(u =>
-                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + u.id + '</td><td class="p-2"><b>' + escapeHtml(u.username) + '</b><div class="text-[10px] text-gray-500">' + escapeHtml(u.role) + '</div></td><td class="p-2 font-bold text-amber-200">' + (u.credits || 0) + ' cr</td><td class="p-2"><div class="flex flex-wrap gap-1">' +
+                    '<tr class="border-t border-purple-500/10"><td class="p-2">' + u.id + '</td><td class="p-2"><b>' + escapeHtml(u.username) + '</b></td><td class="p-2">' + escapeHtml(u.role) + '</td><td class="p-2 font-bold text-amber-200">' + (u.credits || 0) + ' cr</td><td class="p-2"><div class="flex flex-wrap gap-1">' +
                     (u.role !== 'admin' ? '<button class="px-2 py-1 rounded-lg text-xs" onclick="adjustUserCredits(' + u.id + ',10)">+10</button><button class="px-2 py-1 rounded-lg text-xs" onclick="adjustUserCredits(' + u.id + ',-10)">-10</button><button class="px-2 py-1 rounded-lg text-xs" onclick="resetUserPassword(' + u.id + ')">🔑 PW</button><button class="px-2 py-1 rounded-lg text-xs text-red-300" onclick="deleteAdminUser(' + u.id + ')">🗑</button>' : '<span class="text-xs text-gray-500">Protected admin</span>') +
                     '</div></td></tr>'
                 ).join('') || '<tr><td colspan="4" class="p-2 text-gray-500">No users found.</td></tr>';
@@ -645,7 +645,6 @@
             } catch(e) { showMsg(e.message); }
         }
 
-        refreshFiles();
         loadCreditAdmin();
         loadTaskPool();
         setInterval(loadCreditAdmin, 5000);
@@ -658,7 +657,7 @@
             if (document.getElementById('user-log-select')?.value) loadSelectedUserLogs();
         });
         socket.on('user_count', (d) => {
-            document.getElementById('user-count').innerText = `DIABLO GLORY · MASTER CONTROL · Sessions: ${d.count}`; document.getElementById('stat-sessions').textContent = Number(d.count || 0).toLocaleString();
+            document.getElementById('user-count').innerText = `DIABLO TCP · MASTER CONTROL · Sessions: ${d.count}`; document.getElementById('stat-sessions').textContent = Number(d.count || 0).toLocaleString();
         });
     </script>
 </body>
