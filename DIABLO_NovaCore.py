@@ -1858,86 +1858,119 @@ async def talk_with_ai_api(question):
                 return False, (await response.text()).strip()[:1000]
 
 
+def _social_value(source, aliases):
+    """Find a social-profile field across common API response wrappers."""
+    wanted = {str(name).casefold().replace("_", "").replace("-", "") for name in aliases}
+    ignored = {"message", "status", "success", "error", "url", "avatar", "thumbnail"}
+    def walk(node, depth=0):
+        if depth > 5 or not isinstance(node, dict):
+            return None
+        for key, value in node.items():
+            normalized = str(key).casefold().replace("_", "").replace("-", "")
+            if normalized in wanted and value not in (None, "", "None", "null"):
+                return value
+        for key, value in node.items():
+            if str(key).casefold() not in ignored and isinstance(value, dict):
+                found = walk(value, depth + 1)
+                if found not in (None, "", "None", "null"):
+                    return found
+        return None
+    return walk(source)
+
+
 async def get_social_info_api(kind, username):
     import urllib.parse
     if kind == "ig":
         url = "https://kallu-insta-info-api.vercel.app/api/insta/" + urllib.parse.quote(username, safe="")
+        params = None
     elif kind == "tt":
         url = "https://diablo-tiktok-info-api.vercel.app/tkinfo"
+        params = {"username": username.lstrip("@")}
     else:
         url = "https://diablo-yt-info.vercel.app/yt-info/yt"
-    params = {"username": username} if kind == "tt" else ({"channel": username.lstrip("@")} if kind == "yt" else None)
+        params = {"channel": username.lstrip("@")}
     ok, data = await _diablo_api_json(url, params)
     if not ok:
         return False, data
+    if not isinstance(data, dict):
+        return False, "Invalid response received from social information API"
+
     if kind == "ig":
-        followers = (data.get("edge_followed_by") or {}).get("count", data.get("followers_count", 0))
-        following = (data.get("edge_follow") or {}).get("count", data.get("following_count", 0))
-        posts = data.get("media_count", (data.get("edge_owner_to_timeline_media") or {}).get("count", 0))
+        followers = _social_value(data, ("followers_count", "follower_count", "followers", "edge_followed_by_count"))
+        following = _social_value(data, ("following_count", "followings_count", "following", "edge_follow_count"))
+        posts = _social_value(data, ("media_count", "posts_count", "video_count", "posts"))
+        full_name = _social_value(data, ("full_name", "fullname", "name")) or "Unknown"
+        private = _social_value(data, ("is_private", "private"))
+        verified = _social_value(data, ("is_verified", "verified"))
         return True, (
-            f"[B][C][E84393]📸 INSTAGRAM INFO\n"
-            f"[B][C][FFFFFF]Name: {data.get('full_name', 'Unknown')}\n"
-            f"[B][C][FFFFFF]Username: {username}\n"
-            f"[B][C][FFFFFF]Followers: {followers}\n"
-            f"[B][C][FFFFFF]Following: {following}\n"
-            f"[B][C][FFFFFF]Posts: {posts}\n"
-            f"[B][C][FFFFFF]Private: {data.get('is_private', 'N/A')}\n"
-            f"[B][C][FFFFFF]Verified: {data.get('is_verified', 'N/A')}"
+            f"[B][C][E84393]📸 INSTAGRAM INFO\\n"
+            f"[B][C][FFFFFF]Name: {full_name}\\n"
+            f"[B][C][FFFFFF]Username: @{username.lstrip('@')}\\n"
+            f"[B][C][FFFFFF]Followers: {followers if followers is not None else 'N/A'}\\n"
+            f"[B][C][FFFFFF]Following: {following if following is not None else 'N/A'}\\n"
+            f"[B][C][FFFFFF]Posts: {posts if posts is not None else 'N/A'}\\n"
+            f"[B][C][FFFFFF]Private: {private if private is not None else 'N/A'}\\n"
+            f"[B][C][FFFFFF]Verified: {verified if verified is not None else 'N/A'}"
         )
+
     if kind == "tt":
-        profile = data.get("data") if isinstance(data.get("data"), dict) else {}
-        if data.get("status") != "success" or not profile:
-            return False, "TikTok user not found"
+        profile = data.get("data") if isinstance(data.get("data"), dict) else data
         stats = profile.get("stats") if isinstance(profile.get("stats"), dict) else {}
-        created_at = profile.get("created_at")
-        try:
-            created_text = time.strftime("%d %b %Y", time.localtime(int(created_at)))
-        except (TypeError, ValueError, OverflowError, OSError):
-            created_text = "N/A"
-        username_ = "@" + str(profile.get("username") or username).lstrip("@")
-        signature = " ".join(str(profile.get("bio") or "Not provided").split())
-        followers = stats.get("followers", 0)
-        following = stats.get("following", 0)
-        likes = stats.get("hearts", 0)
-        videos = stats.get("videos", 0)
-        private_status = "Yes" if profile.get("private") else "No"
+        followers = _social_value({"stats": stats, **profile}, ("follower_count", "followers", "follower"))
+        following = _social_value({"stats": stats, **profile}, ("following_count", "following"))
+        likes = _social_value({"stats": stats, **profile}, ("heart_count", "hearts", "likes", "heart"))
+        videos = _social_value({"stats": stats, **profile}, ("video_count", "videos", "aweme_count"))
+        bio = _social_value(profile, ("signature", "bio", "description")) or "Not provided"
+        username_ = "@" + str(_social_value(profile, ("unique_id", "username", "uniqueid")) or username).lstrip("@")
+        private = _social_value(profile, ("private_account", "private", "is_private"))
+        private_status = "Yes" if private is True or str(private).lower() in ("true", "1", "yes") else ("No" if private is False or str(private).lower() in ("false", "0", "no") else "N/A")
+        def display(value):
+            try:
+                return f"{int(value):,}"
+            except (TypeError, ValueError):
+                return str(value) if value is not None else "N/A"
         return True, (
-            "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\n"
-            "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\n"
-            "[C][B][00F2EA]╰[FF0050]─[00F2EA]╯[FFFFFF]╚════════════╝\n"
-            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━\n"
-            f"[C][B][FFFFFF]Username   : [00F2EA]{username_}\n"
-            f"[C][B][FFFFFF]Signature  : [00F2EA]{signature[:220]}\n"
-            f"[C][B][FFFFFF]Followers  : [00F2EA]{followers:,}\n"
-            f"[C][B][FFFFFF]Following  : [00F2EA]{following:,}\n"
-            f"[C][B][FFFFFF]Likes      : [00F2EA]{likes:,}\n"
-            f"[C][B][FFFFFF]Videos     : [00F2EA]{videos:,}\n"
-            f"[C][B][FFFFFF]Private    : [FF0050]{private_status}\n"
+            "[B][C][00F2EA]╭[FF0050]─[00F2EA]╮[FFFFFF]╔════════════╗\\n"
+            "[C][B][FF0050]│[00F2EA]♪[FF0050]│[FFFFFF]║[00F2EA]TIKTOK INFO[FFFFFF]║\\n"
+            "[C][B][00F2EA]╰[FF0050]─[00F2EA]╯[FFFFFF]╚════════════╝\\n"
+            "[C][B][FF0050]━━━━━━━━━━━━━━━━━━\\n"
+            f"[C][B][FFFFFF]Username   : [00F2EA]{username_}\\n"
+            f"[C][B][FFFFFF]Signature  : [00F2EA]{' '.join(str(bio).split())[:220]}\\n"
+            f"[C][B][FFFFFF]Followers  : [00F2EA]{display(followers)}\\n"
+            f"[C][B][FFFFFF]Following  : [00F2EA]{display(following)}\\n"
+            f"[C][B][FFFFFF]Likes      : [00F2EA]{display(likes)}\\n"
+            f"[C][B][FFFFFF]Videos     : [00F2EA]{display(videos)}\\n"
+            f"[C][B][FFFFFF]Private    : [FF0050]{private_status}\\n"
             "[C][B][FF0050]━━━━━━━━━━━━━━━━━━"
         )
-    if not data.get("success"):
-        return False, "YouTube channel not found"
-    description = str(data.get("description") or "").strip()
-    if not description or description.lower() in ("none", "null", "n/a"):
-        description = "Description not provided by the channel."
-    channel_id = data.get("channel_id") or "N/A"
-    channel_name = data.get("channel_name") or "N/A"
-    subscribers = data.get("subscribers")
-    total_views = data.get("total_views")
-    subscribers = "N/A" if subscribers is None else str(subscribers)
-    total_views = "N/A" if total_views is None else str(total_views)
+
+    success = data.get("success") is True or str(data.get("status", "")).lower() in ("success", "ok")
+    channel_id = _social_value(data, ("channel_id", "channelid", "id", "external_id"))
+    channel_name = _social_value(data, ("channel_name", "channelname", "title", "name")) or username
+    subscribers = _social_value(data, ("subscriber_count", "subscribers_count", "subscribers", "subscriber", "sub_count"))
+    total_views = _social_value(data, ("view_count", "views_count", "total_views", "totalviews", "views"))
+    description = _social_value(data, ("description", "channel_description", "about")) or "Description not provided by the channel."
+    if not success and not channel_id:
+        return False, str(data.get("error") or data.get("message") or "YouTube channel not found")
+    def display_count(value):
+        if value is None:
+            return "N/A"
+        try:
+            return f"{int(str(value).replace(',', '').replace('.', '')):,}"
+        except (TypeError, ValueError):
+            return str(value)
     result_text = (
         "[B][C][FF0033]╭[FFFFFF]─[FF0033]╮[FFFFFF]╔════════════╗\\n"
         "[C][B][FFFFFF]│[FF0033]▶[FFFFFF]│[FFFFFF]║[FF0033]YOUTUBE INFO[FFFFFF]║\\n"
         "[C][B][FF0033]╰[FFFFFF]─[FF0033]╯[FFFFFF]╚════════════╝\\n"
         "[C][B][FF0033]━━━━━━━━━━━━━━━━━━\\n"
         f"[C][B][FFFFFF]Channel     : [FF0033]{channel_name}\\n"
-        f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id}\\n"
-        f"[C][B][FFFFFF]Subscribers : [FF0033]{subscribers}\\n"
-        f"[C][B][FFFFFF]Total Views : [FF0033]{total_views}\\n"
+        f"[C][B][FFFFFF]Channel ID  : [FF0033]{channel_id or 'N/A'}\\n"
+        f"[C][B][FFFFFF]Subscribers : [FF0033]{display_count(subscribers)}\\n"
+        f"[C][B][FFFFFF]Total Views : [FF0033]{display_count(total_views)}\\n"
         "[C][B][FF0033]━━━━━━━━━━━━━━━━━━"
     )
-    return True, result_text, description
+    return True, result_text, str(description).strip()
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -3381,9 +3414,9 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     else:
                         await safe_send_message(XX, "[B][C][FF0000]Usage: /region <uid>", uid, chat_id, key, iv)
 
-                elif inPuTMsG.strip().startswith(('/ig ', '/tt ', '/yt ')):
+                elif inPuTMsG.strip().lower().startswith(('/ig ', '/tt ', '/yt ')):
                     parts = inPuTMsG.strip().split(maxsplit=1)
-                    command = parts[0][1:]
+                    command = parts[0][1:].lower()
                     if len(parts) < 2 or not parts[1].strip():
                         await safe_send_message(XX, f"[B][C][FF0000]Usage: /{command} <username/channel>", uid, chat_id, key, iv)
                     else:
@@ -3395,7 +3428,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                                 ok, result_text, description = result
                                 await safe_send_message(XX, result_text if ok else f"[B][C][FF0000]❌ {result_text}", uid, chat_id, key, iv)
                                 if ok:
-                                    await asyncio.sleep(3)
+                                    await asyncio.sleep(0.5)
                                     description_text = (
                                         "[B][C][FFD700]╭━━━━━━━━━━━━━━━━━━━━╮\n"
                                         "[B][C][FFFFFF]      CHANNEL DESCRIPTION\n"
