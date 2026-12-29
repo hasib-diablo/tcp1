@@ -7,6 +7,11 @@ from cfonts import render
 
 import DIABLO_AetherLogin
 import DIABLO_NovaCore
+import importlib
+
+# Reload the current repository module before importing command handlers.
+importlib.reload(DIABLO_NovaCore)
+print("[DIABLO] Social command design: NOVA_SOCIAL_V2")
 
 from DIABLO_NovaCore import (
     TcPOnLine, TcPChaT,
