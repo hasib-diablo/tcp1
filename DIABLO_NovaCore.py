@@ -1467,32 +1467,51 @@ async def _translate_dare_text(text, target_language):
 
 
 async def get_freefire_dare_api(language="en"):
-    """Fetch a Free Fire dare and return a clean localized message."""
+    """Fetch and format a Free Fire dare in the requested language."""
     language = str(language or "en").strip().lower()
     if language not in ("en", "bn", "hi"):
-        return False, "Unsupported language. Use /dare, /dare bn, or /dare hi."
+        return False, "Use /dare, /dare bn, or /dare hi."
 
-    ok, data = await _diablo_api_json("https://diablo-dare-api1.vercel.app/dare")
+    ok, payload = await _diablo_api_json("https://diablo-dare-api1.vercel.app/dare")
     if not ok:
-        return False, f"Dare API error: {data}"
-    if not isinstance(data, dict) or data.get("status") != "success":
-        return False, "The dare service did not return a valid dare."
+        return False, "Dare service is temporarily unavailable. Please try again."
 
-    dare = " ".join(str(data.get("dare") or "").split())
-    penalty = " ".join(str(data.get("penalty") or "").split())
-    difficulty = " ".join(str(data.get("difficulty") or "").split())
-    if not dare or not penalty or not difficulty:
-        return False, "The API response is missing dare, penalty, or difficulty."
+    if not isinstance(payload, dict):
+        return False, "Dare service returned an invalid response."
+
+    # Support both flat and nested API response formats.
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    status = payload.get("status", payload.get("success", True))
+    if status not in (True, "success", "ok", 1):
+        return False, "No dare is available right now. Please try again."
+
+    def clean_value(*keys):
+        for key in keys:
+            value = data.get(key)
+            if value is not None and str(value).strip():
+                return " ".join(str(value).split())
+        return ""
+
+    dare = clean_value("dare", "challenge", "task", "question")
+    penalty = clean_value("penalty", "punishment", "forfeit")
+    difficulty = clean_value("difficulty", "level", "rarity") or "Normal"
+
+    if not dare:
+        return False, "Dare service did not provide a challenge."
 
     if language != "en":
-        try:
-            dare, penalty, difficulty = await asyncio.gather(
-                _translate_dare_text(dare, language),
-                _translate_dare_text(penalty, language),
-                _translate_dare_text(difficulty, language),
-            )
-        except Exception as exc:
-            return False, f"Could not translate the dare: {str(exc)[:100]}"
+        async def translate_or_original(value):
+            try:
+                return await _translate_dare_text(value, language)
+            except Exception:
+                # Keep the challenge usable even if the translation endpoint is down.
+                return value
+
+        dare, penalty, difficulty = await asyncio.gather(
+            translate_or_original(dare),
+            translate_or_original(penalty) if penalty else asyncio.sleep(0, result=""),
+            translate_or_original(difficulty),
+        )
 
     labels = {
         "en": ("FREE FIRE CHALLENGE", "Challenge", "Penalty", "Difficulty"),
@@ -1500,12 +1519,14 @@ async def get_freefire_dare_api(language="en"):
         "hi": ("फ्री फायर चुनौती", "चुनौती", "दंड", "कठिनाई"),
     }
     title, dare_label, penalty_label, difficulty_label = labels[language]
-    return True, (
-        f"[B][C][FFFFFF]{title}\n\n"
-        f"{dare_label}: {dare}\n\n"
-        f"{penalty_label}: {penalty}\n"
-        f"{difficulty_label}: {difficulty}"
-    )
+    lines = [
+        f"[B][C][FFD700]🎯 {title}",
+        f"[B][C][FFFFFF]{dare_label}: {dare}",
+    ]
+    if penalty:
+        lines.append(f"[B][C][FFFFFF]{penalty_label}: {penalty}")
+    lines.append(f"[B][C][FFFFFF]{difficulty_label}: {difficulty}")
+    return True, "\n".join(lines)
 
 
 async def get_joke_api(language="en"):
@@ -3026,12 +3047,6 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             uid, chat_id, key, iv
                         )
                     else:
-                        loading_text = {
-                            "en": "Preparing your Free Fire challenge...",
-                            "bn": "আপনার ফ্রি ফায়ার চ্যালেঞ্জ তৈরি হচ্ছে...",
-                            "hi": "आपकी फ्री फायर चुनौती तैयार की जा रही है...",
-                        }[dare_language]
-                        await safe_send_message(XX, loading_text, uid, chat_id, key, iv)
                         try:
                             dare_ok, dare_text = await get_freefire_dare_api(dare_language)
                             await safe_send_message(
