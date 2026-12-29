@@ -2947,13 +2947,24 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                     else:
                         await safe_send_message(XX, f"[B][C][FF0000]❌ Bundle was not found", uid, chat_id, key, iv)
 
-                elif inPuTMsG.strip().startswith('/sticker'):
+                elif inPuTMsG.strip().lower() in ('/sticker', '/sticker random'):
                     try:
+                        if online_writer is None or online_writer.is_closing():
+                            raise ConnectionError("Game connection is not ready")
                         pkt = await send_sticker_packet(uid, chat_id, key, iv)
-                        if pkt and whisper_writer:
-                            whisper_writer.write(pkt); await whisper_writer.drain()
+                        if not pkt:
+                            raise RuntimeError("Sticker packet could not be created")
+                        await SEndPacKeT(whisper_writer, online_writer, 'OnLine', pkt)
+                        await safe_send_message(
+                            XX, "[B][C][00FF00]✅ Random sticker sent!",
+                            uid, chat_id, key, iv
+                        )
                     except Exception as e:
-                        print(f"Sticker error: {e}")
+                        print(f"[STICKER] send failed: {e}")
+                        await safe_send_message(
+                            XX, "[B][C][FF0000]❌ Sticker failed. Check the game connection and try again.",
+                            uid, chat_id, key, iv
+                        )
 
                 elif inPuTMsG.strip().startswith('/love '):
                     try:
