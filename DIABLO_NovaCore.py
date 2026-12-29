@@ -3010,7 +3010,7 @@ async def TcPChaT(ip, port, AutHToKen, key, iv, ready_event, region, clan_id=Non
                             anim_pkt = await animation_packet(bid, key, iv)
                             if anim_pkt and online_writer:
                                 online_writer.write(anim_pkt); await online_writer.drain()
-                            await asyncio.sleep(3)
+                            await asyncio.sleep(0.5)
                             b_pkt = await Look_Changer(bid, key, iv, look_type=1, region=region)
                             if b_pkt and online_writer:
                                 online_writer.write(b_pkt); await online_writer.drain()
