@@ -42,51 +42,6 @@ ADMIN_PASSKEY = os.environ.get("ADMIN_PASSKEY", "")
 GUILD_API_BASE = os.environ.get(
     "GUILD_API_BASE", "https://danger-guild-management-web.vercel.app"
 ).rstrip("/")
-VPLINK_API_KEY = (os.environ.get("VPLINK_API_TOKEN") or os.environ.get("VPLINK_API_KEY") or "").strip()
-VPLINK_QUICKLINK_ENDPOINT = "https://vplink.in/api"
-
-def _vplink_short_url(destination_url):
-    """Convert a destination with VPlink's documented Developers API."""
-    if not VPLINK_API_KEY:
-        raise RuntimeError("Set VPLINK_API_TOKEN (or VPLINK_API_KEY) in Railway Variables.")
-    response = requests.get(
-        VPLINK_QUICKLINK_ENDPOINT,
-        params={"api": VPLINK_API_KEY, "url": destination_url},
-        headers={"Accept": "application/json, text/plain, */*"},
-        timeout=25,
-    )
-    body = (response.text or "").strip()
-    if response.status_code != 200:
-        raise RuntimeError(f"VPlink API HTTP {response.status_code}: {_safe_upstream_preview(body)[:180]}")
-    try:
-        payload = response.json()
-    except ValueError:
-        payload = None
-    if isinstance(payload, dict):
-        status = str(payload.get("status", "")).strip().lower()
-        if status not in ("", "success", "ok", "true", "1"):
-            raise RuntimeError(str(payload.get("message") or payload.get("error") or "VPlink API failed")[:180])
-        body = str(payload.get("shortenedUrl") or payload.get("short_url") or payload.get("shortUrl")
-                   or payload.get("shortened_url") or payload.get("url") or "")
-    match = re.search(r"https?://vplink\.in/[A-Za-z0-9_-]+", body, re.I)
-    if not match:
-        raise RuntimeError("VPlink did not return a valid short URL: " + _safe_upstream_preview(body)[:150])
-    short_url = match.group(0).rstrip(".,;)")
-    if short_url.lower().rstrip("/").endswith("/st"):
-        raise RuntimeError("VPlink returned an API endpoint, not a short link.")
-    return short_url
-
-
-def _safe_upstream_preview(value):
-    """Keep useful upstream diagnostics without leaking configured credentials."""
-    preview = str(value or "")[:500]
-    for secret in (VPLINK_API_KEY,):
-        if secret:
-            preview = preview.replace(secret, "[REDACTED]")
-    return preview
-
-
-
 user_sessions = {}
 process_lock = threading.RLock()
 
@@ -922,7 +877,7 @@ def control_bot():
         except OSError as exc:
             return jsonify(status="error", message=f"Could not start main.py: {exc}"), 500
 
-        # Do not report a successful Start (or keep a charge) if main.py exits immediately.
+        # Do not report a successful Start if main.py exits immediately.
         try:
             proc.wait(timeout=2.0)
             exit_code = proc.returncode
@@ -964,7 +919,7 @@ def control_bot():
                         active = user_sessions.get(active_key)
                         if active and active.get("proc") is process:
                             user_sessions.pop(active_key, None)
-                    emit_log(session_name, "⏱️ Two-hour run limit reached. Console stopped automatically.", user_id)
+                    emit_log(session_name, "⏱️ Runtime limit reached. Console stopped automatically.", user_id)
                     break
                 time.sleep(min(remaining, 5))
 
