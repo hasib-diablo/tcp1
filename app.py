@@ -1291,18 +1291,24 @@ def player_info():
 
 @app.post("/api/admin")
 def admin_login():
+    # Password-only admin login: the configured PANEL_USER is used when available.
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username") or "").strip()
     password = str(data.get("password") or "")
-    if data.get("action") != "login" or not username or not password:
-        return jsonify(status="error", message="Enter admin username and password."), 400
+    if data.get("action") != "login" or not password:
+        return jsonify(status="error", message="Enter the admin password."), 400
     with get_db() as conn:
-        admin_user = conn.execute(
-            "SELECT id, username, password_hash, role FROM users WHERE username = ?",
-            (username,)
-        ).fetchone()
-    if not admin_user or admin_user["role"] != "admin" or not check_password_hash(admin_user["password_hash"], password):
-        return jsonify(status="error", message="Invalid admin username or password."), 403
+        if PANEL_USER:
+            admins = conn.execute(
+                "SELECT id, username, password_hash FROM users WHERE role = 'admin' AND username = ?",
+                (PANEL_USER,)
+            ).fetchall()
+        else:
+            admins = conn.execute(
+                "SELECT id, username, password_hash FROM users WHERE role = 'admin' ORDER BY id"
+            ).fetchall()
+    admin_user = next((row for row in admins if check_password_hash(row["password_hash"], password)), None)
+    if not admin_user:
+        return jsonify(status="error", message="Invalid admin password."), 403
     session.clear()
     session["logged_in"] = True
     session["user_id"] = admin_user["id"]
