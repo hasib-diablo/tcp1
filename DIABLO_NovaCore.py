@@ -1320,6 +1320,69 @@ def format_player_info(data):
             continue
         break
 
+    # Support the detailed legacy player-info API response format.
+    if any(k in data for k in ("AccountInfo", "GuildInfo", "socialinfo")):
+        acc = data.get("AccountInfo") if isinstance(data.get("AccountInfo"), dict) else {}
+        guild = data.get("GuildInfo") if isinstance(data.get("GuildInfo"), dict) else {}
+        social = data.get("socialinfo") if isinstance(data.get("socialinfo"), dict) else {}
+        captain = data.get("captainBasicInfo") if isinstance(data.get("captainBasicInfo"), dict) else {}
+
+        def info_num(value):
+            try:
+                return f"{int(value):,}"
+            except (TypeError, ValueError, OverflowError):
+                return str(value if value not in (None, "") else "N/A")
+
+        def info_date(value):
+            try:
+                stamp = int(value)
+                if stamp > 10**12:
+                    stamp //= 1000
+                return time.strftime("%Y-%m-%d %H:%M", time.localtime(stamp))
+            except (TypeError, ValueError, OverflowError, OSError):
+                return "N/A"
+
+        language = str(social.get("language") or "N/A")
+        if "_" in language:
+            language = language.split("_")[-1]
+
+        msg1 = (
+            "[C][B][FFAA00]━━━━━━━━━━━━━\\n"
+            "[C][B][FFFFFF]COMMON ACCOUNT INFO\\n"
+            "[C][FFAA00]━━━━━━━━━━━━━\\n"
+            f"[C][FFFFFF]Name      : [66FF00]{acc.get('AccountName', 'N/A')}\\n"
+            f"[C][FFFFFF]UID       : [66FF00]{info_num(captain.get('accountId'))}\\n"
+            f"[C][FFFFFF]Level     : [66FF00]{acc.get('AccountLevel', 'N/A')}\\n"
+            f"[C][FFFFFF]EXP       : [66FF00]{info_num(acc.get('AccountEXP'))}\\n"
+            f"[C][FFFFFF]Likes     : [66FF00]{info_num(acc.get('AccountLikes'))}\\n"
+            f"[C][FFFFFF]Region    : [66FF00]{acc.get('AccountRegion', 'N/A')}\\n"
+            f"[C][FFFFFF]BP Badge  : [66FF00]{info_num(acc.get('AccountBPID'))}\\n"
+            f"[C][FFFFFF]Version   : [66FF00]{acc.get('ReleaseVersion', 'N/A')}"
+        )
+        msg2 = (
+            "[C][B][FFAA00]━━━━━━━━━━━━━\\n"
+            "[C][B][FFFFFF]ACCOUNT DETAILS\\n"
+            "[C][FFAA00]━━━━━━━━━━━━━\\n"
+            f"[C][FFFFFF]Create Date : [66FF00]{info_date(acc.get('AccountCreateTime'))}\\n"
+            f"[C][FFFFFF]Last Login  : [66FF00]{info_date(acc.get('AccountLastLogin'))}\\n"
+            f"[C][FFFFFF]BR Max Rank : [66FF00]{info_num(acc.get('BrMaxRank'))}\\n"
+            f"[C][FFFFFF]BR Points   : [66FF00]{info_num(acc.get('BrRankPoint'))}\\n"
+            f"[C][FFFFFF]CS Max Rank : [66FF00]{info_num(acc.get('CsMaxRank'))}\\n"
+            f"[C][FFFFFF]CS Points   : [66FF00]{info_num(acc.get('CsRankPoint'))}\\n"
+            f"[C][FFFFFF]Language    : [66FF00]{language}"
+        )
+        msg3 = (
+            "[C][B][FFAA00]━━━━━━━━━━━━━\\n"
+            "[C][B][FFFFFF]GUILD INFORMATION\\n"
+            "[C][FFAA00]━━━━━━━━━━━━━\\n"
+            f"[C][FFFFFF]Guild Name  : [66FF00]{guild.get('GuildName', 'No Guild')}\\n"
+            f"[C][FFFFFF]Guild ID    : [66FF00]{info_num(guild.get('GuildID'))}\\n"
+            f"[C][FFFFFF]Owner UID   : [66FF00]{info_num(guild.get('GuildOwner'))}\\n"
+            f"[C][FFFFFF]Guild Level : [66FF00]{guild.get('GuildLevel', 'N/A')}\\n"
+            f"[C][FFFFFF]Members     : [66FF00]{guild.get('GuildMember', '0')}/{guild.get('GuildCapacity', '0')}"
+        )
+        return [msg1, msg2, msg3]
+
     section_names = {
         "basicInfo": "BASIC INFO",
         "profileInfo": "PROFILE INFO",
